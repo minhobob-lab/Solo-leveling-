@@ -39,7 +39,7 @@
     /* TOP HUD */
     #topHud {
       background: rgba(8, 11, 22, 0.94); border: 1px solid rgba(100,116,139,0.45);
-      border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; gap: 5px; z-index: 20;
+      border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; gap: 5px; z-index: 20; flex-shrink: 0;
     }
     .hud-top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .badge {
@@ -62,11 +62,11 @@
 
     /* BATTLE STAGE */
     #stagePanel {
-      position: relative; flex: 1; min-height: 260px; width: 100%;
+      position: relative; flex: 1; min-height: 0; width: 100%;
       background: #060912; border: 2px solid rgba(56,189,248,0.35);
       border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85);
     }
-    #battleCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #battleCanvas { display: block; width: 100%; height: 100%; margin: 0 auto; touch-action: none; }
     #qteLayer, #sfxLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
     #sfxLayer { z-index: 25; }
     #qteLayer { z-index: 30; }
@@ -302,18 +302,13 @@
     .skill-cost { font-size: 10px; color: #d8b4fe; }
 
     /* FOOTER */
-    #footerBar {
-      background: rgba(8,11,22,0.94); border: 1px solid rgba(100,116,139,0.4);
-      border-radius: 10px; padding: 5px 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      font-size: 11px; z-index: 20;
-    }
+    #footerBar { display: none !important; }
     #dialogueText { flex: 1; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #comboText { font-size: 20px; line-height: 1; color: #22d3ee; }
 
     /* OVERLAYS */
     .overlay {
-      position: absolute; inset: 0; z-index: 40;
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; z-index: 40;
       background: rgba(4,6,14,0.84);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 16px; text-align: center; gap: 10px;
@@ -368,6 +363,126 @@
     #flashOverlay { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 50; }
     .flash-active { animation: flashFade 0.2s ease-out forwards; }
     @keyframes flashFade { from { opacity: 0.62; } to { opacity: 0; } }
+  
+    /* COMPACT LANDSCAPE LAYOUT (왼쪽 스킬 1·2·3 / 중앙 전투 화면 / 오른쪽 스킬 4·5·6) */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #gameRoot {
+        display: grid;
+        grid-template-columns: minmax(84px, 114px) 1fr minmax(84px, 114px);
+        grid-template-rows: auto repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        max-width: 100%;
+        padding: max(3px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+      }
+      #topHud {
+        grid-column: 1 / 4;
+        grid-row: 1;
+        padding: 3px 8px;
+        gap: 2px;
+        border-radius: 8px;
+      }
+      .badge { padding: 1px 6px; font-size: 10px; }
+      .bar-head { font-size: 10px; margin-bottom: 1px; }
+      .bar-wrap { height: 7px; }
+      .bar-wrap.thin { height: 5px; margin-top: 1px; }
+      .sp-row { font-size: 9px; margin-top: 0; }
+
+      #stagePanel {
+        grid-column: 2;
+        grid-row: 2 / 5;
+        height: 100%;
+        min-height: 0;
+        border-radius: 10px;
+        border-width: 1.5px;
+      }
+
+      #skillBar {
+        display: contents;
+      }
+      .skill-btn {
+        height: 100%;
+        width: 100%;
+        padding: 4px 4px !important;
+        font-size: 10.5px !important;
+        line-height: 1.2 !important;
+        border-radius: 9px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        gap: 2px;
+      }
+      .skill-cost { font-size: 9px !important; }
+
+      #skBtn0 { grid-column: 1; grid-row: 2; }
+      #skBtn1 { grid-column: 1; grid-row: 3; }
+      #skBtn2 { grid-column: 1; grid-row: 4; }
+      #skBtn3 { grid-column: 3; grid-row: 2; }
+      #skBtn4 { grid-column: 3; grid-row: 3; }
+      #skBtn5 { grid-column: 3; grid-row: 4; }
+
+      #footerBar { display: none !important; }
+      .zone-hint { bottom: 4px; font-size: 9px; padding: 1px 6px; }
+      #skillBanner { top: 4px; padding: 2px 10px; }
+      #skillBannerText { font-size: 12px; }
+      #skillBannerSub { font-size: 9.5px; }
+      .overlay { padding: 8px 14px; gap: 6px; }
+      .primary-btn { padding: 8px 24px; font-size: 16px; }
+    }
+    /* 세로모드인데 화면 높이만 낮은 경우 대비 */
+    @media (orientation: portrait) and (max-height: 540px) {
+      #gameRoot { gap: 3px; }
+      #topHud { padding: 4px 8px; gap: 2px; }
+    }
+  
+    /* CRISP READABLE SKILL NAMES (한글 가독성 최우선) */
+    .cutscene-title {
+      font-family: 'Noto Sans KR', system-ui, sans-serif !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.02em !important;
+      line-height: 1.18 !important;
+      color: #ffffff !important;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.75) !important;
+      -webkit-text-stroke: 0 !important;
+    }
+    #skillBannerText {
+      font-family: 'Noto Sans KR', system-ui, sans-serif !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.01em !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.95) !important;
+      color: #f8fafc !important;
+    }
+    #cutinBanner {
+      font-family: 'Noto Sans KR', system-ui, sans-serif !important;
+      font-weight: 700 !important;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9) !important;
+    }
+  
+    @media (orientation: landscape) and (max-height: 540px) {
+      #cutinLayer {
+        top: 34% !important;
+        height: 46px !important;
+      }
+      #cutinBanner {
+        font-size: clamp(12px, 2.2vw, 17px) !important;
+        padding: 5px 12px !important;
+        letter-spacing: 0.01em !important;
+        white-space: normal !important;
+        line-height: 1.2 !important;
+      }
+      #skillBanner {
+        max-width: 90% !important;
+        padding: 2px 8px !important;
+      }
+      #skillBannerText {
+        font-size: 11px !important;
+        white-space: normal !important;
+      }
+      #skillBannerSub {
+        font-size: 9px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -409,12 +524,12 @@
           <img id="cutsceneImg" class="cutscene-img" alt="skill cutin" />
           <div class="cutscene-text">
             <div id="cutsceneSub" class="cutscene-sub">SKILL ACTIVATE</div>
-            <div id="cutsceneTitle" class="cutscene-title font-comic">일어나라!</div>
+            <div id="cutsceneTitle" class="cutscene-title">일어나라!</div>
           </div>
         </div>
       </div>
       <div id="skillBanner" class="hidden">
-        <div id="skillBannerText" class="font-comic glow-purple">지배자의 손길</div>
+        <div id="skillBannerText">지배자의 손길</div>
         <div id="skillBannerSub">위치와 순서를 기억하세요!</div>
       </div>
       <div id="sfxLayer"></div>
@@ -720,7 +835,7 @@
       // 보스 6종 (원작 순서 반영 · 체력 2배 · 각 보스 고유 원작 스킬 5종 고정 좌표!)
       const STAGES = [
         {
-          id: 'statue', bg: 'bg-statue', name: '신전의 신상', hp: 560, heroHp: 140, bossScale: 0.99, bossDmg: 17,
+          id: 'statue', bg: 'bg-statue', name: '신전의 신상', hp: 560, heroHp: 140, bossScale: 1.49, bossDmg: 17,
           skills: [
             { name: '광선 안광', count: 3, inputMs: 3600, dmg: 32, pts: [[18, 32], [36, 48], [18, 66]] },
             { name: '거인의 발구르기', count: 4, inputMs: 4200, dmg: 38, pts: [[15, 68], [38, 68], [15, 34], [38, 34]] },
@@ -730,7 +845,7 @@
           ]
         },
         {
-          id: 'igris', bg: 'bg-igris', name: '핏빛의 이그리트', hp: 720, heroHp: 145, bossScale: 0.92, bossDmg: 20,
+          id: 'igris', bg: 'bg-igris', name: '핏빛의 이그리트', hp: 720, heroHp: 145, bossScale: 1.38, bossDmg: 20,
           skills: [
             { name: '핏빛 참격', count: 3, inputMs: 3400, dmg: 35, pts: [[38, 30], [24, 50], [14, 68]] },
             { name: '질풍 연격', count: 4, inputMs: 4000, dmg: 42, pts: [[14, 32], [38, 38], [14, 58], [38, 66]] },
@@ -750,7 +865,7 @@
           ]
         },
         {
-          id: 'baran', bg: 'bg-baran', name: '악마왕 바란', hp: 940, heroHp: 155, bossScale: 0.96, bossDmg: 22,
+          id: 'baran', bg: 'bg-baran', name: '악마왕 바란', hp: 940, heroHp: 155, bossScale: 1.25, bossDmg: 22,
           skills: [
             { name: '백염의 번개', count: 3, inputMs: 3300, dmg: 38, pts: [[27, 26], [14, 50], [40, 68]] },
             { name: '군주의 대검', count: 4, inputMs: 3900, dmg: 45, pts: [[40, 28], [14, 34], [38, 66], [16, 68]] },
@@ -760,7 +875,7 @@
           ]
         },
         {
-          id: 'kargalgan', bg: 'bg-kargalgan', name: '카르갈간', hp: 1020, heroHp: 160, bossScale: 0.98, bossDmg: 22,
+          id: 'kargalgan', bg: 'bg-kargalgan', name: '카르갈간', hp: 1020, heroHp: 160, bossScale: 1.47, bossDmg: 22,
           skills: [
             { name: '중력의 찬가', count: 3, inputMs: 3300, dmg: 38, pts: [[27, 28], [27, 52], [27, 72]] },
             { name: '화염의 찬가', count: 4, inputMs: 3900, dmg: 46, pts: [[14, 36], [40, 36], [18, 66], [36, 66]] },
@@ -856,8 +971,9 @@
       function resize() {
         const r = stagePanel.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        cw = Math.max(300, Math.floor(r.width));
-        ch = Math.max(240, Math.floor(r.height));
+        if (r.width < 10 || r.height < 10) return;
+        cw = Math.round(r.width);
+        ch = Math.round(r.height);
         canvas.style.width = cw + 'px';
         canvas.style.height = ch + 'px';
         canvas.width = Math.floor(cw * dpr);
@@ -1011,13 +1127,24 @@
           : heroPose === 'dodge' ? 'fb-hero-dodge'
           : heroPose === 'hit' ? 'fb-hero-hit'
           : 'fb-hero-idle';
-        const heroX = cw * 0.24 + (heroPose === 'atk' ? cw * 0.14 : heroPose === 'dodge' ? -cw * 0.06 : heroPose === 'hit' ? -22 : 0);
-        const heroH = Math.min(ch * 1.02, cw * 0.78);
+        const isLandscape = cw > ch * 1.15;
+        let bossH, heroH;
+        if (isLandscape) {
+          // 가로모드 보스 상단 잘림 방지 + 주인공 크기는 세로모드 보스:주인공 비율 그대로 연동!
+          const scaleRatio = Math.min(1.0, Math.max(0.55, stage.bossScale / 1.49));
+          bossH = Math.min(ch * (0.68 + 0.27 * scaleRatio), cw * 0.56);
+          const portraitHeroToBoss = 1.02 / (stage.bossScale * 1.08);
+          heroH = Math.min(ch * 0.90, Math.max(ch * 0.48, bossH * portraitHeroToBoss));
+        } else {
+          bossH = Math.min(ch * (stage.bossScale * 1.08), cw * 1.28);
+          heroH = Math.min(ch * 1.02, cw * 0.78);
+        }
+
+        const heroX = cw * (isLandscape ? 0.26 : 0.24) + (heroPose === 'atk' ? cw * 0.14 : heroPose === 'dodge' ? -cw * 0.06 : heroPose === 'hit' ? -22 : 0);
         drawFullBody(IMGS[heroImgKey], heroX, gy + Math.sin(tAnim*3.4)*4, heroH, heroPose === 'hit');
 
         const bKey = 'fb-' + stage.id + '-' + (bossPose === 'atk' ? 'atk' : bossPose === 'hit' ? 'hit' : 'idle');
-        const bossX = cw * 0.76 + (bossPose === 'atk' ? -cw * 0.14 : bossPose === 'hit' ? 22 : 0);
-        const bossH = Math.min(ch * (stage.bossScale * 1.08), cw * 0.88);
+        const bossX = cw * (isLandscape ? 0.73 : 0.76) + (bossPose === 'atk' ? -cw * 0.14 : bossPose === 'hit' ? 22 : 0);
         drawFullBody(IMGS[bKey], bossX, gy + Math.sin(tAnim*2.5)*4, bossH, bossPose === 'hit');
 
         // 스파크
@@ -1569,7 +1696,26 @@
         document.getElementById('muteBtn').textContent = AudioFX.toggle() ? '🔇' : '🔊';
       });
 
-      resize();
+
+      function syncViewportHeight() {
+        const root = document.getElementById('gameRoot');
+        if (!root) return;
+        const h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+        root.style.height = Math.round(h) + 'px';
+      }
+      function syncAllLayout() {
+        syncViewportHeight();
+        resize();
+      }
+      syncAllLayout();
+      window.addEventListener('resize', syncAllLayout);
+      window.addEventListener('load', () => { syncAllLayout(); setTimeout(syncAllLayout, 150); });
+      window.addEventListener('orientationchange', () => { setTimeout(syncAllLayout, 120); setTimeout(syncAllLayout, 320); });
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', syncAllLayout);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => resize()).observe(stagePanel);
+      }
+      requestAnimationFrame(syncAllLayout);
       updateHud();
       requestAnimationFrame(render);
     })();
