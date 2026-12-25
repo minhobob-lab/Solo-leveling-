@@ -516,6 +516,25 @@
       border: none !important;
       border-radius: 0 !important;
     }
+  
+    /* 초기화면 풀스크린 자동 반복 배경 영상 */
+    #startOverlay {
+      overflow: hidden;
+    }
+    #startBgVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #startOverlay > *:not(#startBgVideo) {
+      position: relative;
+      z-index: 2;
+    }
   </style>
 </head>
 <body>
@@ -570,6 +589,7 @@
 
       <!-- START OVERLAY -->
       <div id="startOverlay" class="overlay">
+      <video id="startBgVideo" src="bg-intro.mp4" autoplay loop muted playsinline preload="auto"></video>
         <div class="font-comic glow-cyan" style="font-size:clamp(34px,8vw,54px);line-height:1.15;margin-bottom:14px;">
           나혼자만 레벨업
         </div>
@@ -1636,7 +1656,7 @@
         combo = 0; bestCombo = 0; misses = 0; turnIndex = 0;
         heroPose = 'idle'; bossPose = 'idle';
         phase = 'IDLE';
-        startOverlay.classList.add('hidden'); document.getElementById('gameRoot').classList.remove('menu-active'); resize();
+        startOverlay.classList.add('hidden'); document.getElementById('gameRoot').classList.remove('menu-active'); const _sbv=document.getElementById('startBgVideo'); if(_sbv) _sbv.pause(); resize();
         resultOverlay.classList.add('hidden');
         paused = false;
         pauseOverlay.classList.add('hidden');
@@ -1695,7 +1715,7 @@
         phase = 'IDLE';
         pickRandomMenuBg();
         resultOverlay.classList.add('hidden');
-        startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); resize();
+        startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); const _sbv=document.getElementById('startBgVideo'); if(_sbv){ _sbv.play().catch(()=>{}); } resize();
         try { bgmEl.pause(); bgmEl.currentTime = 0; } catch (_) {}
       }
 
@@ -1714,7 +1734,7 @@
       bindTap(document.getElementById('menuBtn'), () => {
         clearTimers(); clearQte(); phase = 'IDLE';
         resultOverlay.classList.add('hidden');
-        startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); resize();
+        startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); const _sbv=document.getElementById('startBgVideo'); if(_sbv){ _sbv.play().catch(()=>{}); } resize();
         updateHud();
       });
       document.querySelectorAll('.diff-btn').forEach(b => {
