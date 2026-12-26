@@ -573,7 +573,7 @@
     <!-- BATTLE STAGE -->
     <main id="stagePanel">
       <canvas id="battleCanvas"></canvas>
-      <video id="actionVideo" playsinline muted preload="none"></video>
+      <video id="actionVideo" playsinline webkit-playsinline preload="none"></video>
       <div class="zone-hint zone-left">왼손 : 방어 / 회피</div>
       <div class="zone-hint zone-right">오른손 : 공격 / 스킬</div>
 
@@ -596,7 +596,7 @@
 
       <!-- START OVERLAY -->
       <div id="startOverlay" class="overlay">
-      <video id="startBgVideo" src="bg-intro.mp4" autoplay loop muted playsinline preload="auto"></video>
+      <video id="startBgVideo" src="bg-intro.mp4" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
         <div class="font-comic glow-cyan" style="font-size:clamp(34px,8vw,54px);line-height:1.15;margin-bottom:14px;">
           나혼자만 레벨업
         </div>
@@ -788,7 +788,7 @@
 
         return {
           ensure,
-          toggle() { muted = !muted; globalMuted = muted; try { if (muted) bgmEl.pause(); else bgmEl.play().catch(()=>{}); } catch(_){} return muted; },
+          toggle() { muted = !muted; globalMuted = muted; try { if (typeof actionVideo !== 'undefined' && actionVideo) actionVideo.muted = muted; } catch(_){} try { if (muted) bgmEl.pause(); else bgmEl.play().catch(()=>{}); } catch(_){} return muted; },
           phoneTap() {
             const c = ensure();
             if (!c) return;
@@ -1337,8 +1337,18 @@
         actionVideoDeadline = performance.now() + ACTION_VIDEO_MAX_MS;
         actionVideoTimeout = setTimeout(() => finish(false), ACTION_VIDEO_MAX_MS);
         try {
+          actionVideo.muted = !!globalMuted;
+          actionVideo.volume = 0.9;
           const p = actionVideo.play();
-          if (p && typeof p.catch === 'function') p.catch(() => finish(true));
+          if (p && typeof p.catch === 'function') p.catch(() => {
+            if (!actionVideo.muted) {
+              actionVideo.muted = true;
+              const p2 = actionVideo.play();
+              if (p2 && typeof p2.catch === 'function') p2.catch(() => finish(true));
+            } else {
+              finish(true);
+            }
+          });
         } catch (_) { finish(true); }
         return true;
       }
@@ -1863,8 +1873,11 @@
           nextIdx: 0, total: skill.count, inputMs, inputStart: 0
         };
 
-        // 컷씬 후 빠르게 하나씩 번쩍였다 사라짐
-        schedule(() => {
+        // 컷씬(보스 스킬은 보스 영상 재생 완료) 후 빠르게 하나씩 번쩍였다 사라짐
+        let previewStarted = false;
+        const startPreviewBtns = () => {
+          if (previewStarted || !activeSeq || phase === 'ENDED') return;
+          previewStarted = true;
           if (!activeSeq || phase === 'ENDED') return;
           pts.forEach((pt, idx) => {
             schedule(() => {
@@ -1923,7 +1936,19 @@
             say(guide + (pat.decoys ? ` (함정 ${pat.decoys}개 주의!)` : ''));
             updateHud();
           }, skill.count * stepMs + 90);
-        }, 2950);
+        };
+
+        if (isDef) {
+          // 보스 스킬: 영상이 다 끝난 뒤 방어/회피 기억 버튼 표시 (영상 실패/없음 시 2950ms 폴백)
+          const started = playActionVideo(
+            stage.id + '-skill',
+            () => schedule(startPreviewBtns, 150),
+            () => schedule(startPreviewBtns, 2950)
+          );
+          if (!started) schedule(startPreviewBtns, 2950);
+        } else {
+          schedule(startPreviewBtns, 2950);
+        }
 
         updateHud();
       }
@@ -1993,7 +2018,7 @@
             combo = 0; misses++;
             heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.70; triggerMotion('boss', 'skill_atk', 0.68, '#f43f5e'); triggerMotion('hero', 'hit_heavy', 0.60, '#f43f5e'); doCamPunch(1.08, 15, 0.058);
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.55)');
-            vidKey = stage.id + '-skill';
+            // 보스 스킬 영상은 이미 버튼 나오기 전에 재생했으므로 중복 재생 생략!
             sfx(`스킬 피격! -${skill.dmg}`, '#f43f5e', 28, 38);
             sparks(cw * 0.26, ch * 0.5, '#f43f5e', 54); spawnSlash(cw*0.26, ch*0.5, '#f43f5e', 0.65, 280); spawnWave(cw*0.26, ch*0.5, '#f43f5e', 200, false); doFlash('#f43f5e', 0.38);
           }
