@@ -214,27 +214,29 @@
       border: 2px solid #e879f9;
       color: #ffffff;
       background: linear-gradient(180deg, #581c87 0%, #3b0764 55%, #1e1b4b 100%);
-      text-shadow: 0 0 10px #f0abfc;
-      animation: purpleFlame 0.55s infinite alternate;
+      text-shadow: 0 0 6px rgba(240, 171, 252, 0.75);
+      /* 고정 그림자(1회만 래스터화) — 매 프레임 box-shadow 애니메이션 제거(GPU 전용) */
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.72), inset 0 0 10px rgba(232, 121, 249, 0.45);
     }
     .skill-btn.ready::before {
       content: "";
       position: absolute;
-      inset: -40% -20%;
-      background: radial-gradient(circle at 30% 80%, rgba(232,121,249,0.55), transparent 55%),
-                  radial-gradient(circle at 70% 90%, rgba(168,85,247,0.65), transparent 55%),
-                  radial-gradient(circle at 50% 40%, rgba(192,132,252,0.35), transparent 60%);
-      animation: flameFlicker 0.6s infinite ease-in-out alternate;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(240,171,252,0.08) 0%, rgba(217,70,239,0.45) 55%, rgba(168,85,247,0.65) 100%);
+      will-change: transform, opacity;
+      transform: translateZ(0);
+      animation: flameFlicker 0.85s infinite ease-in-out alternate;
       pointer-events: none;
     }
     .skill-btn.ready > * { position: relative; z-index: 1; }
+    /* 기존 box-shadow 키프레임 제거 → GPU 합성(compositor) 전용 opacity 키프레임만 남김(현재 미사용) */
     @keyframes purpleFlame {
-      0% { box-shadow: 0 0 12px #a855f7, 0 0 26px rgba(168,85,247,0.8), 0 -4px 18px rgba(232,121,249,0.7), inset 0 0 12px rgba(232,121,249,0.6); }
-      100% { box-shadow: 0 0 22px #f0abfc, 0 0 42px rgba(192,132,252,0.95), 0 -10px 28px rgba(217,70,239,0.95), inset 0 0 20px rgba(240,171,252,0.85); }
+      0% { opacity: 0.92; }
+      100% { opacity: 1; }
     }
     @keyframes flameFlicker {
-      0% { transform: translateY(4px) scale(1); opacity: 0.75; }
-      100% { transform: translateY(-6px) scale(1.12); opacity: 1; }
+      0% { transform: translate3d(0, 2px, 0); opacity: 0.45; }
+      100% { transform: translate3d(0, -2px, 0); opacity: 0.95; }
     }
 
     /* CLEAN CINEMATIC SKILL CUT-IN SCENE (3초 대형 중앙 타이틀) */
@@ -311,9 +313,10 @@
       84% { transform: scale(1.02); opacity: 1; }
       100% { transform: scale(1.06); opacity: 0; }
     }
+    /* skPulse: 사용처 없음 확인. box-shadow 애니메이션 제거 → opacity만 깜빡이도록 경량화 */
     @keyframes skPulse {
-      from { box-shadow: 0 0 10px rgba(192,132,252,0.5); }
-      to { box-shadow: 0 0 24px rgba(34,211,238,0.95); }
+      from { opacity: 0.65; }
+      to { opacity: 1; }
     }
     .skill-cost { font-size: 10px; color: #d8b4fe; }
 
