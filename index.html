@@ -1343,13 +1343,14 @@
         return true;
       }
 
-      // 성진우 스킬: 스킬 고유 영상 → hero-skill → 캔버스 모션 순으로 폴백
-      function playHeroSkillVideo(skill) {
+      // 성진우 스킬: 스킬 고유 영상 → hero-skill → 캔버스 모션 순으로 폴백 (+ 완료 콜백)
+      function playHeroSkillVideo(skill, onDone, onFail) {
         const own = (skill && skill.id) ? skill.id : 'hero-skill';
         const fallback = () => {
-          if (own !== 'hero-skill') playActionVideo('hero-skill');
+          if (own !== 'hero-skill' && playActionVideo('hero-skill', onDone, onFail)) return;
+          if (onFail) onFail();
         };
-        if (playActionVideo(own, null, fallback)) return;
+        if (playActionVideo(own, onDone, fallback)) return;
         fallback();
       }
 
@@ -1948,13 +1949,15 @@
         const { kind, skill } = activeSeq;
         clearQte();
 
+        let vidKey = null;
+        let isHeroVid = false;
         if (kind === 'HERO') {
           if (success) {
             bossHp -= skill.dmg; if (skill.heal) { heroHp = Math.min(stage.heroHp, heroHp + skill.heal); } if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - skill.drainBossSp); }
             combo += skill.count; bestCombo = Math.max(bestCombo, combo);
             heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.72; triggerMotion('hero', 'skill_atk', 0.68, skill.color); triggerMotion('boss', 'hit_heavy', 0.62, skill.color); doCamPunch(1.095, 14, 0.068);
             AudioFX.slashHit(); shake(); flash('rgba(192,132,252,0.5)');
-            playHeroSkillVideo(skill);
+            isHeroVid = true;
             sfx(`${skill.name}! -${skill.dmg}`, '#e879f9', 68, 36);
             sparks(cw * 0.74, ch * 0.5, skill.color, 72); spawnSlash(cw*0.72, ch*0.48, skill.color, -0.5, 330); spawnSlash(cw*0.72, ch*0.48, '#ffffff', 0.55, 270); spawnWave(cw*0.72, ch*0.48, skill.color, 260, false); spawnWave(cw*0.72, ch*0.48, '#ffffff', 165, false); doFlash(skill.color, 0.44);
           } else {
@@ -1974,12 +1977,12 @@
             if (isEvade) {
               AudioFX.evadeWhoosh();
               triggerMotion('hero', 'skill_dodge', 0.62, '#a855f7');
-              playActionVideo('hero-dodge');
+              vidKey = 'hero-dodge';
               sfx('완벽 회피 반격! -28', '#c084fc', 34, 36);
             } else {
               AudioFX.parryClang();
               triggerMotion('hero', 'skill_block', 0.60, '#38bdf8');
-              playActionVideo('hero-block');
+              vidKey = 'hero-block';
               sfx('완벽 막기 반격! -28', '#38bdf8', 34, 36);
             }
             triggerMotion('boss', 'skill_atk', 0.64, '#fb923c');
@@ -1990,7 +1993,7 @@
             combo = 0; misses++;
             heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.70; triggerMotion('boss', 'skill_atk', 0.68, '#f43f5e'); triggerMotion('hero', 'hit_heavy', 0.60, '#f43f5e'); doCamPunch(1.08, 15, 0.058);
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.55)');
-            playActionVideo(stage.id + '-skill');
+            vidKey = stage.id + '-skill';
             sfx(`스킬 피격! -${skill.dmg}`, '#f43f5e', 28, 38);
             sparks(cw * 0.26, ch * 0.5, '#f43f5e', 54); spawnSlash(cw*0.26, ch*0.5, '#f43f5e', 0.65, 280); spawnWave(cw*0.26, ch*0.5, '#f43f5e', 200, false); doFlash('#f43f5e', 0.38);
           }
@@ -1999,7 +2002,22 @@
         updateHud();
         if (checkEnd()) return;
         phase = 'WAIT';
-        schedule(nextTurn, 680);
+
+        // 영상 재생이 다 끝난 뒤에 다음 턴 시작! (실패/없음 시 기존 680ms 폴백)
+        let nextQueued = false;
+        const goNext = (delay) => {
+          if (nextQueued || phase === 'ENDED') return;
+          nextQueued = true;
+          schedule(nextTurn, delay);
+        };
+        if (isHeroVid) {
+          playHeroSkillVideo(skill, () => goNext(220), () => goNext(680));
+        } else if (vidKey) {
+          const started = playActionVideo(vidKey, () => goNext(220), () => goNext(680));
+          if (!started) goNext(680);
+        } else {
+          goNext(680);
+        }
       }
 
       function nextTurn() {
