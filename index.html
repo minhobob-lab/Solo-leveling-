@@ -66,7 +66,13 @@
       background: #060912; border: 2px solid rgba(56,189,248,0.35);
       border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85);
     }
-    #battleCanvas { display: block; width: 100%; height: 100%; margin: 0 auto; touch-action: none; }
+    #battleCanvas { display: block; width: 100%; height: 100%; margin: 0 auto; touch-action: none; transition: opacity 0.14s ease; }
+    #battleCanvas.action-video-dim { opacity: 0.16; }
+    #actionVideo {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; mix-blend-mode: screen; pointer-events: none;
+      z-index: 6; opacity: 0; transition: opacity 0.14s ease;
+    }
     #qteLayer, #sfxLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
     #sfxLayer { z-index: 25; }
     #qteLayer { z-index: 30; }
@@ -567,6 +573,7 @@
     <!-- BATTLE STAGE -->
     <main id="stagePanel">
       <canvas id="battleCanvas"></canvas>
+      <video id="actionVideo" playsinline muted preload="none"></video>
       <div class="zone-hint zone-left">왼손 : 방어 / 회피</div>
       <div class="zone-hint zone-right">오른손 : 공격 / 스킬</div>
 
@@ -666,7 +673,9 @@
         clash: Array.from({ length: 3 }, () => { const a = new Audio(REAL_AUDIO.clash); a.volume = 0.72; return a; }),
         parry2: Array.from({ length: 2 }, () => { const a = new Audio(REAL_AUDIO.parry2); a.volume = 0.78; return a; })
       };
-      const poolIdx = { slash: 0, clash: 0, parry2: 0 };
+      const poolIdx = { slash: 0, clash: 0, parry2: 0, block13: 0, dodge01: 0 };
+      sfxPools.block13 = [0,1,2].map(() => { const a = new Audio('https://sfxmint.com/dl/shield-block-13.mp3'); a.preload = 'auto'; a.volume = 0.85; return a; });
+      sfxPools.dodge01 = [0,1,2].map(() => { const a = new Audio('https://sfxmint.com/dl/throw-whoosh-01.mp3'); a.preload = 'auto'; a.volume = 0.82; return a; });
       let globalMuted = false;
       function playReal(name) {
         if (globalMuted) return;
@@ -802,10 +811,15 @@
             subPunch(175, 32, 0.22, 0.44);
             metalClang(1480, 0.18, 0.1);
           },
-          parryClang() { playReal('clash');
-            // 금속 칼날 부딪히는 쨍! 소리 + 바람
-            metalClang(920, 0.32, 0.16);
-            noiseBurst(4200, 3.5, 0.09, 0.15, 'highpass');
+          parryClang() { playReal('block13');
+            // 막기(2번): 금속 방패 긁으며 흘려보내는 패링 + 보조 공명
+            metalClang(980, 0.26, 0.09);
+            noiseBurst(3900, 3.2, 0.08, 0.08, 'highpass');
+          },
+          evadeWhoosh() { playReal('dodge01');
+            // 회피(1번): 빠르고 깔끔하게 바람 가르는 휙! 소리 + 보조 에어 스우시
+            noiseBurst(2600, 1.4, 0.22, 0.16, 'bandpass', 520);
+            noiseBurst(1100, 0.9, 0.14, 0.09, 'highpass');
           },
           heavyHit() {
             subPunch(135, 24, 0.36, 0.52);
@@ -871,17 +885,17 @@
 
       // 주인공 고유 스킬 6종 (원작 웹툰 반영, 스킬별 고유 고정 오른손 좌표!)
       const HERO_SKILLS = [
-        { name: '질주 · 단검 찌르기', cost: 30, count: 3, inputMs: 3600, dmg: 76, color: '#22d3ee',
+        { id: 'hero-skill', name: '질주 · 단검 찌르기', cost: 30, count: 3, inputMs: 3600, dmg: 76, color: '#22d3ee',
           pts: [[64, 34], [82, 50], [66, 68]] },
-        { name: '지배자의 손길', cost: 50, count: 4, inputMs: 4200, dmg: 116, color: '#38bdf8',
+        { id: 'hero-sk-ruler', name: '지배자의 손길', cost: 50, count: 4, inputMs: 4200, dmg: 116, color: '#38bdf8',
           pts: [[62, 30], [84, 36], [64, 66], [84, 64]] },
-        { name: '연속 단검 투척', cost: 65, count: 4, inputMs: 4000, dmg: 138, color: '#a855f7',
+        { id: 'hero-sk-throw', name: '연속 단검 투척', cost: 65, count: 4, inputMs: 4000, dmg: 138, color: '#a855f7',
           pts: [[84, 28], [62, 46], [86, 56], [64, 72]] },
-        { name: '그림자 교환', cost: 75, count: 4, inputMs: 4100, dmg: 130, heal: 28, color: '#818cf8',
+        { id: 'hero-sk-exchange', name: '그림자 교환', cost: 75, count: 4, inputMs: 4100, dmg: 130, heal: 28, color: '#818cf8',
           pts: [[60, 68], [84, 32], [60, 32], [84, 68]] },
-        { name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f472b6',
+        { id: 'hero-sk-fear', name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f472b6',
           pts: [[73, 26], [60, 46], [86, 46], [64, 70], [82, 70]] },
-        { name: '일어나라! 그림자 군단', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#c084fc', isArise: true,
+        { id: 'hero-sk-arise', name: '일어나라! 그림자 군단', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#c084fc', isArise: true,
           pts: [[60, 28], [86, 30], [73, 49], [60, 70], [86, 68]] }
       ];
 
@@ -1006,6 +1020,133 @@
       let combo = 0, bestCombo = 0, misses = 0;
       let phase = 'IDLE'; // IDLE, QUICK_ATK, QUICK_DEF, SEQ_PREVIEW, SEQ_INPUT, WAIT, ENDED
       let heroPose = 'idle', bossPose = 'idle', poseTimer = 0;
+      // 캐릭터 시네마틱 모션 엔진 (잔상·대시·기모으기·넉백·히트스톱·카메라 줌)
+      let heroMot = { type: 'idle', t: 0, dur: 0.4, color: '#22d3ee' };
+      let bossMot = { type: 'idle', t: 0, dur: 0.4, color: '#f43f5e' };
+      let afterimages = [];
+      let hitstopTimer = 0;
+      let camZoom = 1.0, camZoomTarget = 1.0, camShakeAmt = 0;
+      let ghostAccumHero = 0, ghostAccumBoss = 0;
+      function triggerMotion(who, type, dur, color = '#22d3ee') {
+        const m = { type, t: 0, dur: Math.max(0.12, dur), color };
+        if (who === 'hero') heroMot = m;
+        else bossMot = m;
+      }
+      function doCamPunch(zoom, shakeAmt, hitstop = 0) {
+        camZoom = Math.max(camZoom, zoom);
+        camShakeAmt = Math.max(camShakeAmt, shakeAmt);
+        if (hitstop > 0) hitstopTimer = Math.max(hitstopTimer, hitstop);
+      }
+      function evalMotion(m, isHero, cw, ch) {
+        const dir = isHero ? 1 : -1;
+        if (!m || m.type === 'idle' || m.t >= m.dur) {
+          return { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, aura: 0, shield: 0, ghost: false };
+        }
+        const p = Math.min(1, m.t / m.dur);
+        const s = Math.sin(p * Math.PI);
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        switch (m.type) {
+          case 'skill_charge': {
+            const pulse = 0.5 + 0.5 * Math.sin(m.t * 14);
+            const rise = isHero ? -Math.sin(p * Math.PI) * 14 : -Math.sin(p * Math.PI) * 26;
+            return {
+              ox: -dir * Math.sin(p * Math.PI) * 10 + Math.sin(m.t * 42) * (1.5 + pulse * 2),
+              oy: rise,
+              rot: -dir * 0.05 * Math.sin(p * Math.PI),
+              sx: 1.0 + 0.06 * pulse,
+              sy: 1.0 + 0.08 * pulse,
+              alpha: 1,
+              aura: 0.55 + 0.4 * pulse,
+              shield: 0,
+              ghost: false
+            };
+          }
+          case 'skill_atk': {
+            // 기모으기 -> 전광석화 돌진(잔상) -> 타격 정점 -> 아크 복귀
+            let ox = 0, oy = 0, rot = 0, sx = 1, sy = 1, ghost = false;
+            if (p < 0.14) {
+              const q = p / 0.14;
+              ox = -dir * cw * 0.06 * q; oy = 10 * q; rot = -dir * 0.11 * q;
+              sx = 1.08 * q + (1 - q); sy = 0.91 * q + (1 - q);
+            } else if (p < 0.42) {
+              const q = (p - 0.14) / 0.28;
+              const e = 1 - Math.pow(1 - q, 3);
+              ox = dir * cw * (isHero ? 0.36 : 0.34) * e;
+              oy = -Math.sin(q * Math.PI) * 28;
+              rot = dir * 0.17 * e;
+              sx = 1.18 - 0.08 * e; sy = 0.92 + 0.12 * e;
+              ghost = true;
+            } else if (p < 0.58) {
+              ox = dir * cw * (isHero ? 0.36 : 0.34);
+              oy = -8 * Math.sin((p - 0.42) / 0.16 * Math.PI);
+              rot = dir * 0.18; sx = 1.14; sy = 0.94;
+              ghost = true;
+            } else {
+              const q = (p - 0.58) / 0.42;
+              const e = 1 - q;
+              ox = dir * cw * (isHero ? 0.36 : 0.34) * e * e;
+              oy = -Math.sin(q * Math.PI) * 34;
+              rot = dir * 0.14 * e; sx = 1 + 0.06 * e; sy = 1 - 0.04 * e;
+            }
+            return { ox, oy, rot, sx, sy, alpha: 1, aura: 0.45 * (1 - p), shield: 0, ghost };
+          }
+          case 'atk_quick': {
+            const dash = Math.sin(p * Math.PI);
+            return {
+              ox: dir * cw * 0.22 * dash,
+              oy: -Math.sin(p * Math.PI) * 14,
+              rot: dir * 0.12 * dash,
+              sx: 1 + 0.1 * dash, sy: 1 - 0.05 * dash,
+              alpha: 1, aura: 0.25 * dash, shield: 0, ghost: p > 0.12 && p < 0.65
+            };
+          }
+          case 'skill_block': {
+            // 단단한 가드 자세 -> 밀림 반동 -> 육각형 실드 플래시 -> 복귀
+            const recoil = Math.sin(Math.min(1, p * 2.2) * Math.PI) * (1 - p * 0.4);
+            return {
+              ox: -dir * (cw * 0.06 * recoil + Math.sin(m.t * 60) * 5 * (1 - p)),
+              oy: 12 * s,
+              rot: -dir * 0.09 * recoil,
+              sx: 1.09 * s + (1 - s), sy: 0.90 * s + (1 - s),
+              alpha: 1, aura: 0.35 * (1 - p), shield: Math.pow(1 - p, 0.6), ghost: false
+            };
+          }
+          case 'skill_dodge': {
+            // 그림자 스텝 회피! 빠른 후퇴/저공 슬라이드 + 반투명 잔상
+            const w = Math.sin(p * Math.PI);
+            return {
+              ox: -dir * cw * 0.17 * w,
+              oy: 14 * w - (p > 0.3 && p < 0.7 ? 20 * Math.sin((p - 0.3) / 0.4 * Math.PI) : 0),
+              rot: -dir * 0.22 * w,
+              sx: 0.88 + 0.12 * (1 - w), sy: 1.08 - 0.08 * (1 - w),
+              alpha: 0.48 + 0.52 * (1 - w),
+              aura: 0.4 * w, shield: 0, ghost: p > 0.08 && p < 0.82
+            };
+          }
+          case 'hit_heavy': {
+            const vib = Math.sin(m.t * 82) * 10 * (1 - p);
+            return {
+              ox: -dir * (cw * 0.075 * Math.sin(p * Math.PI)) + vib,
+              oy: -Math.sin(p * Math.PI) * 10,
+              rot: -dir * 0.16 * Math.sin(p * Math.PI),
+              sx: 0.92 + 0.08 * easeOut, sy: 1.09 - 0.09 * easeOut,
+              alpha: 1, aura: 0, shield: 0, ghost: false
+            };
+          }
+          case 'hit_light': {
+            const vib = Math.sin(m.t * 72) * 6 * (1 - p);
+            return {
+              ox: -dir * 26 * Math.sin(p * Math.PI) + vib,
+              oy: -4 * Math.sin(p * Math.PI),
+              rot: -dir * 0.09 * Math.sin(p * Math.PI),
+              sx: 0.96 + 0.04 * easeOut, sy: 1.05 - 0.05 * easeOut,
+              alpha: 1, aura: 0, shield: 0, ghost: false
+            };
+          }
+          default:
+            return { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, aura: 0, shield: 0, ghost: false };
+        }
+      }
       let activeQuick = null;
       let activeSeq = null;
       let turnIndex = 0, tAnim = 0, particles = [], fxWaves = [], fxSlashes = [], screenFlash = 0, flashColor = '#ffffff';
@@ -1124,6 +1265,94 @@
         skillBanner.classList.add('hidden');
       }
 
+      // ===== 스킬 액션 영상 오버레이 (videos/*.mp4) =====
+      const actionVideo = document.getElementById('actionVideo');
+      const ACTION_VIDEOS = {
+        'hero-skill': 'videos/hero-skill.mp4',
+        'hero-sk-ruler': 'videos/hero-sk-ruler.mp4',
+        'hero-sk-throw': 'videos/hero-sk-throw.mp4',
+        'hero-sk-exchange': 'videos/hero-sk-exchange.mp4',
+        'hero-sk-fear': 'videos/hero-sk-fear.mp4',
+        'hero-sk-arise': 'videos/hero-sk-arise.mp4',
+        'hero-block': 'videos/hero-block.mp4',
+        'hero-dodge': 'videos/hero-dodge.mp4',
+        'statue-skill': 'videos/statue-skill.mp4',
+        'igris-skill': 'videos/igris-skill.mp4',
+        'baruka-skill': 'videos/baruka-skill.mp4',
+        'baran-skill': 'videos/baran-skill.mp4',
+        'kargalgan-skill': 'videos/kargalgan-skill.mp4',
+        'beru-skill': 'videos/beru-skill.mp4'
+      };
+      const ACTION_VIDEO_MAX_MS = 3200;
+      let actionVideoTimeout = null;
+      let actionVideoDeadline = 0;
+      let actionVideoOnDone = null;
+      let actionVideoToken = 0;
+
+      function hasActionVideo(key) {
+        return Object.prototype.hasOwnProperty.call(ACTION_VIDEOS, key);
+      }
+
+      // 재생 중인 액션 영상을 즉시 닫고 캔버스를 원래대로 되돌린다 (홈/스테이지 전환/새 스킬 시작 등)
+      function stopActionVideo() {
+        if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
+        actionVideoOnDone = null;
+        actionVideoToken++;
+        if (!actionVideo) return;
+        actionVideo.onended = null;
+        actionVideo.onerror = null;
+        actionVideo.style.opacity = '0';
+        canvas.classList.remove('action-video-dim');
+        try { actionVideo.pause(); } catch (_) {}
+      }
+
+      // key 가 ACTION_VIDEOS 에 없으면 아무것도 하지 않고 false (기존 캔버스 모션 그대로 폴백)
+      // onDone: 정상 종료 시 콜백 / onFail: 로드·재생 오류 시 콜백 (없으면 onDone)
+      function playActionVideo(key, onDone, onFail) {
+        if (!actionVideo || !hasActionVideo(key)) return false;
+        if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
+        actionVideoOnDone = null;
+        const token = ++actionVideoToken;
+        let finished = false;
+        const finish = (failed) => {
+          if (finished) return;
+          finished = true;
+          if (actionVideoToken !== token) return;
+          if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
+          actionVideo.style.opacity = '0';
+          canvas.classList.remove('action-video-dim');
+          try { actionVideo.pause(); } catch (_) {}
+          actionVideoOnDone = null;
+          const cb = (failed && typeof onFail === 'function') ? onFail : onDone;
+          if (typeof cb === 'function') { try { cb(); } catch (_) {} }
+        };
+        actionVideoOnDone = finish;
+        actionVideo.onended = () => finish(false);
+        actionVideo.onerror = () => finish(true);
+        try { actionVideo.pause(); } catch (_) {}
+        actionVideo.src = ACTION_VIDEOS[key];
+        try { actionVideo.currentTime = 0; } catch (_) {}
+        actionVideo.style.opacity = '1';
+        canvas.classList.add('action-video-dim');
+        actionVideoDeadline = performance.now() + ACTION_VIDEO_MAX_MS;
+        actionVideoTimeout = setTimeout(() => finish(false), ACTION_VIDEO_MAX_MS);
+        try {
+          const p = actionVideo.play();
+          if (p && typeof p.catch === 'function') p.catch(() => finish(true));
+        } catch (_) { finish(true); }
+        return true;
+      }
+
+      // 성진우 스킬: 스킬 고유 영상 → hero-skill → 캔버스 모션 순으로 폴백
+      function playHeroSkillVideo(skill) {
+        const own = (skill && skill.id) ? skill.id : 'hero-skill';
+        const fallback = () => {
+          if (own !== 'hero-skill') playActionVideo('hero-skill');
+        };
+        if (playActionVideo(own, null, fallback)) return;
+        fallback();
+      }
+
       function drawCoverBg(img) {
         if (!img || !img.complete || !img.naturalWidth) {
           ctx.fillStyle = '#070a14'; ctx.fillRect(0, 0, cw, ch);
@@ -1140,41 +1369,104 @@
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      function drawFullBody(img, cx, baseY, targetH, isHit) {
+      function drawFullBody(img, cx, baseY, targetH, isHit, tf) {
         if (!img || !img.complete || !img.naturalWidth) return;
         const aspect = img.naturalWidth / img.naturalHeight;
         const dh = targetH;
         const dw = dh * aspect;
-        const x = cx - dw / 2;
-        const y = baseY - dh;
+        const o = tf || { rot: 0, sx: 1, sy: 1, alpha: 1, aura: 0, auraColor: '#22d3ee', shield: 0 };
+
+        // 기모으기/스킬 발동 오라 링
+        if (o.aura > 0.02) {
+          ctx.save();
+          const gr = ctx.createRadialGradient(cx, baseY - dh * 0.45, dh * 0.05, cx, baseY - dh * 0.45, dh * 0.52);
+          gr.addColorStop(0, o.auraColor || '#a855f7');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = Math.min(0.45, o.aura * 0.55);
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY - dh * 0.45, dh * 0.46, dh * 0.54, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         ctx.save();
+        ctx.translate(cx, baseY);
+        if (o.rot) ctx.rotate(o.rot);
+        if (o.sx !== 1 || o.sy !== 1) ctx.scale(o.sx, o.sy);
         ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1.0;
-        if (isHit) ctx.filter = 'brightness(1.75) contrast(1.18)';
-        else ctx.filter = 'contrast(1.06) saturate(1.08)';
-        ctx.drawImage(img, x, y, dw, dh);
+        ctx.globalAlpha = o.alpha != null ? o.alpha : 1.0;
+        if (isHit) ctx.filter = 'brightness(1.85) contrast(1.22)';
+        else ctx.filter = 'contrast(1.07) saturate(1.10)';
+        ctx.drawImage(img, -dw / 2, -dh, dw, dh);
         ctx.filter = 'none';
         ctx.restore();
+
+        // 막기/패링 전용 에너지 가드 실드
+        if (o.shield > 0.04) {
+          ctx.save();
+          const sx = cx + dw * 0.28;
+          const sy = baseY - dh * 0.52;
+          const sr = dh * (0.28 + 0.06 * (1 - o.shield));
+          ctx.globalAlpha = o.shield * 0.9;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3 + tAnim * 1.4;
+            const px = sx + Math.cos(a) * sr * 0.72;
+            const py = sy + Math.sin(a) * sr;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr * 0.58, -Math.PI * 0.45, Math.PI * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       function render(ts) {
         if (!render.last) render.last = ts;
         const dt = paused ? 0 : Math.min(0.05, (ts - render.last) / 1000);
         render.last = ts;
+        // 히트스톱(타격 정지 프레임) & 모션/카메라 업데이트
+        let effDt = dt;
         if (!paused) {
-          tAnim += dt;
-          if (poseTimer > 0) {
-            poseTimer -= dt;
-            if (poseTimer <= 0 && !activeSeq) { heroPose = 'idle'; bossPose = 'idle'; }
+          if (hitstopTimer > 0) {
+            hitstopTimer = Math.max(0, hitstopTimer - dt);
+            effDt = dt * 0.14;
           }
+          tAnim += effDt;
+          heroMot.t += effDt;
+          bossMot.t += effDt;
+          if (heroMot.t >= heroMot.dur) heroMot.type = 'idle';
+          if (bossMot.t >= bossMot.dur) bossMot.type = 'idle';
+          camZoom += (camZoomTarget - camZoom) * Math.min(1, dt * 8.5);
+          camShakeAmt *= Math.pow(0.06, dt);
+          if (poseTimer > 0) {
+            poseTimer -= effDt;
+            if (poseTimer <= 0 && !activeSeq) { heroPose = 'idle'; bossPose = 'idle'; heroMot.type = 'idle'; bossMot.type = 'idle'; afterimages = []; hitstopTimer = 0; camZoom = 1.0; camShakeAmt = 0; }
+          }
+        }
+
+        ctx.save();
+        if (camZoom > 1.002 || camShakeAmt > 0.3) {
+          const sx = (Math.random() - 0.5) * camShakeAmt * 2;
+          const sy = (Math.random() - 0.5) * camShakeAmt * 1.6;
+          ctx.translate(cw / 2 + sx, ch / 2 + sy);
+          ctx.scale(camZoom, camZoom);
+          ctx.translate(-cw / 2, -ch / 2);
         }
 
         // [1] 초기화면이면 랜덤 던전 배경, 전투 중이면 보스 스테이지 배경!
         const showingStart = startOverlay && !startOverlay.classList.contains('hidden');
         drawCoverBg(IMGS[showingStart ? menuBgKey : stage.bg]);
 
-        // [2] 화면에 꽉 차는 전신 캐릭터 & 보스!
+        // [2] 화면에 꽉 차는 전신 캐릭터 & 보스 + 풀 모션!
         const gy = ch * 1.02;
         const heroImgKey = heroPose === 'skill' ? 'fb-hero-skill'
           : heroPose === 'atk' ? 'fb-hero-atk'
@@ -1184,7 +1476,6 @@
         const isLandscape = cw > ch * 1.15;
         let bossH, heroH;
         if (isLandscape) {
-          // 가로모드 보스 상단 잘림 방지 + 주인공 크기는 세로모드 보스:주인공 비율 그대로 연동!
           const scaleRatio = Math.min(1.0, Math.max(0.55, stage.bossScale / 1.49));
           bossH = Math.min(ch * (0.68 + 0.27 * scaleRatio), cw * 0.56);
           const portraitHeroToBoss = 1.02 / (stage.bossScale * 1.08);
@@ -1194,12 +1485,64 @@
           heroH = Math.min(ch * 1.02, cw * 0.78);
         }
 
-        const heroX = cw * (isLandscape ? 0.26 : 0.24) + (heroPose === 'atk' ? cw * 0.14 : heroPose === 'dodge' ? -cw * 0.06 : heroPose === 'hit' ? -22 : 0);
-        drawFullBody(IMGS[heroImgKey], heroX, gy + Math.sin(tAnim*3.4)*4, heroH, heroPose === 'hit');
+        const hTf = evalMotion(heroMot, true, cw, ch);
+        hTf.auraColor = heroMot.color;
+        const bTf = evalMotion(bossMot, false, cw, ch);
+        bTf.auraColor = bossMot.color;
 
+        const heroX = cw * (isLandscape ? 0.26 : 0.24) + hTf.ox;
+        const heroY = gy + Math.sin(tAnim * 3.4) * 4 + hTf.oy;
         const bKey = 'fb-' + stage.id + '-' + (bossPose === 'skill' ? 'skill' : bossPose === 'atk' ? 'atk' : bossPose === 'hit' ? 'hit' : 'idle');
-        const bossX = cw * (isLandscape ? 0.73 : 0.76) + (bossPose === 'atk' ? -cw * 0.14 : bossPose === 'hit' ? 22 : 0);
-        drawFullBody(IMGS[bKey], bossX, gy + Math.sin(tAnim*2.5)*4, bossH, bossPose === 'hit');
+        const bossX = cw * (isLandscape ? 0.73 : 0.76) + bTf.ox;
+        const bossY = gy + Math.sin(tAnim * 2.5) * 4 + bTf.oy;
+
+        // 대시/회피 중 잔상(애프터이미지) 스폰!
+        if (!paused) {
+          if (hTf.ghost) {
+            ghostAccumHero += effDt;
+            if (ghostAccumHero >= 0.032) {
+              ghostAccumHero = 0;
+              afterimages.push({ key: heroImgKey, x: heroX, y: heroY, h: heroH, rot: hTf.rot, sx: hTf.sx, sy: hTf.sy, alpha: 0.46, life: 0.26, maxLife: 0.26, color: heroMot.color });
+            }
+          } else ghostAccumHero = 0;
+          if (bTf.ghost) {
+            ghostAccumBoss += effDt;
+            if (ghostAccumBoss >= 0.036) {
+              ghostAccumBoss = 0;
+              afterimages.push({ key: bKey, x: bossX, y: bossY, h: bossH, rot: bTf.rot, sx: bTf.sx, sy: bTf.sy, alpha: 0.42, life: 0.28, maxLife: 0.28, color: bossMot.color });
+            }
+          } else ghostAccumBoss = 0;
+        }
+
+        // 잔상 그리기
+        for (let i = afterimages.length - 1; i >= 0; i--) {
+          const g = afterimages[i];
+          if (!paused) g.life -= effDt;
+          if (g.life <= 0) { afterimages.splice(i, 1); continue; }
+          const im = IMGS[g.key];
+          if (!im || !im.complete || !im.naturalWidth) continue;
+          const dw = g.h * (im.naturalWidth / im.naturalHeight);
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          if (g.rot) ctx.rotate(g.rot);
+          ctx.scale(g.sx, g.sy);
+          ctx.globalAlpha = g.alpha * (g.life / g.maxLife);
+          ctx.filter = 'brightness(1.4) saturate(1.5)';
+          ctx.drawImage(im, -dw / 2, -g.h, dw, g.h);
+          ctx.filter = 'none';
+          ctx.restore();
+        }
+
+        // 공격 중인 캐릭터를 앞 레이어에 그리기!
+        const heroFront = (heroMot.type === 'skill_atk' || heroMot.type === 'atk_quick');
+        if (heroFront) {
+          drawFullBody(IMGS[bKey], bossX, bossY, bossH, bossPose === 'hit', bTf);
+          drawFullBody(IMGS[heroImgKey], heroX, heroY, heroH, heroPose === 'hit', hTf);
+        } else {
+          drawFullBody(IMGS[heroImgKey], heroX, heroY, heroH, heroPose === 'hit', hTf);
+          drawFullBody(IMGS[bKey], bossX, bossY, bossH, bossPose === 'hit', bTf);
+        }
+        ctx.restore();
 
         // 스파크
         fxWaves = fxWaves.filter(w => w.life > 0);
@@ -1336,7 +1679,7 @@
       function checkEnd() {
         if (bossHp <= 0) {
           bossHp = 0; phase = 'ENDED';
-          clearTimers(); clearQte(); updateHud();
+          clearTimers(); clearQte(); stopActionVideo(); updateHud();
           AudioFX.win(); flash('rgba(168,85,247,0.45)');
           const last = stageIdx >= STAGES.length - 1;
           document.getElementById('resultBadge').textContent = last ? 'ALL CLEAR' : 'STAGE CLEAR';
@@ -1350,7 +1693,7 @@
         }
         if (heroHp <= 0) {
           heroHp = 0; phase = 'ENDED';
-          clearTimers(); clearQte(); updateHud();
+          clearTimers(); clearQte(); stopActionVideo(); updateHud();
           document.getElementById('resultBadge').textContent = 'DEFEATED';
           document.getElementById('resultTitle').textContent = '공략 실패';
           document.getElementById('resultRank').textContent = `BEST COMBO : ${bestCombo}`;
@@ -1405,7 +1748,7 @@
             heroSp = Math.min(100, heroSp + 10);
             bossSp = Math.min(100, bossSp + 22);
             combo++; bestCombo = Math.max(bestCombo, combo);
-            heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.42;
+            heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.44; triggerMotion('hero', 'atk_quick', 0.42, '#22d3ee'); triggerMotion('boss', 'hit_light', 0.38, '#22d3ee'); doCamPunch(1.045, 7, 0.032);
             AudioFX.slashHit(); shake(); flash('rgba(34,211,238,0.28)');
             sfx(`참격! -${dmg}`, '#22d3ee', x, y);
             sparks(px, py, '#22d3ee', 40); spawnSlash(px, py, '#22d3ee', -0.65, 240); spawnSlash(px, py, '#c084fc', 0.45, 190); spawnWave(px, py, '#22d3ee', 155, false); doFlash('#22d3ee', 0.24);
@@ -1420,14 +1763,24 @@
             heroSp = Math.min(100, heroSp + 9);
             bossSp = Math.min(100, bossSp + 20);
             combo++; bestCombo = Math.max(bestCombo, combo);
-            heroPose = 'dodge'; bossPose = 'atk'; poseTimer = 0.42;
-            AudioFX.parryClang();
-            sfx('패링/회피!', '#38bdf8', x, y);
+            const isEvade = Math.random() < 0.5;
+            heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'atk'; poseTimer = 0.48;
+            if (isEvade) {
+              AudioFX.evadeWhoosh();
+              triggerMotion('hero', 'skill_dodge', 0.46, '#a855f7');
+              sfx('회피!', '#c084fc', x, y);
+            } else {
+              AudioFX.parryClang();
+              triggerMotion('hero', 'skill_block', 0.44, '#38bdf8');
+              sfx('막기!', '#38bdf8', x, y);
+            }
+            triggerMotion('boss', 'atk_quick', 0.44, '#fb923c');
+            doCamPunch(1.035, 6, 0.025);
             sparks(px, py, '#facc15', 34); spawnWave(px, py, '#38bdf8', 145, true); spawnWave(px, py, '#facc15', 100, true); doFlash('#a855f7', 0.22);
           } else {
             const bdm = Math.round(stage.bossDmg * currentDiff.bossDmgMul); heroHp -= bdm;
             combo = 0; misses++;
-            heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.46;
+            heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.50; triggerMotion('hero', 'hit_heavy', 0.48, '#f43f5e'); triggerMotion('boss', 'atk_quick', 0.46, '#f43f5e'); doCamPunch(1.05, 11, 0.04);
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.45)');
             sfx(`피격! -${bdm}`, '#f43f5e', x, y);
             sparks(px, py, '#f43f5e', 34); spawnSlash(px, py, '#f43f5e', 0.7, 220); spawnWave(px, py, '#f43f5e', 140, false); doFlash('#f43f5e', 0.26);
@@ -1472,10 +1825,12 @@
       function startSeq(kind, skill) {
         clearTimers();
         clearQte();
+        stopActionVideo();
         phase = 'SEQ_PREVIEW';
         const isDef = kind === 'BOSS';
         const cutImgKey = isDef ? ('fb-' + stage.id + '-skill') : 'fb-hero-skill';
-        if (isDef) { bossPose = 'skill'; } else { heroPose = 'skill'; }
+        if (isDef) { bossPose = 'skill'; heroPose = 'idle'; triggerMotion('boss', 'skill_charge', 2.95, '#fb923c'); }
+        else { heroPose = 'skill'; bossPose = 'idle'; triggerMotion('hero', 'skill_charge', 2.95, skill.color); }
         poseTimer = 3.2;
         showCutscene(isDef ? stage.name : '성진우', skill.name, cutImgKey, isDef);
         if (kind === 'HERO' && skill.isArise) AudioFX.arise();
@@ -1492,8 +1847,7 @@
           ? `${pat.label} · ${secStr}초씩 기억! (${skill.count}개${pat.decoys ? ' + 함정' + pat.decoys : ''})`
           : `1번부터 ${secStr}초씩 위치 기억! (${skill.count}개)`;
 
-        heroPose = isDef ? 'dodge' : 'atk';
-        bossPose = isDef ? 'atk' : 'idle';
+        // 스킬 전용 포즈 유지! (즉시 덮어쓰기 방지)
 
         // 스킬별 고정 좌표 사용 (+ 후반 보스 함정 좌표)
         const pts = skill.pts;
@@ -1598,8 +1952,9 @@
           if (success) {
             bossHp -= skill.dmg; if (skill.heal) { heroHp = Math.min(stage.heroHp, heroHp + skill.heal); } if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - skill.drainBossSp); }
             combo += skill.count; bestCombo = Math.max(bestCombo, combo);
-            heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.56;
+            heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.72; triggerMotion('hero', 'skill_atk', 0.68, skill.color); triggerMotion('boss', 'hit_heavy', 0.62, skill.color); doCamPunch(1.095, 14, 0.068);
             AudioFX.slashHit(); shake(); flash('rgba(192,132,252,0.5)');
+            playHeroSkillVideo(skill);
             sfx(`${skill.name}! -${skill.dmg}`, '#e879f9', 68, 36);
             sparks(cw * 0.74, ch * 0.5, skill.color, 72); spawnSlash(cw*0.72, ch*0.48, skill.color, -0.5, 330); spawnSlash(cw*0.72, ch*0.48, '#ffffff', 0.55, 270); spawnWave(cw*0.72, ch*0.48, skill.color, 260, false); spawnWave(cw*0.72, ch*0.48, '#ffffff', 165, false); doFlash(skill.color, 0.44);
           } else {
@@ -1614,15 +1969,28 @@
             bossHp -= 28;
             heroSp = Math.min(100, heroSp + 8);
             combo += skill.count; bestCombo = Math.max(bestCombo, combo);
-            heroPose = 'dodge'; bossPose = 'hit'; poseTimer = 0.52;
-            AudioFX.parryClang();
-            sfx('완벽 방어 반격! -28', '#22d3ee', 34, 36);
+            const isEvade = Math.random() < 0.48;
+            heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'hit'; poseTimer = 0.64;
+            if (isEvade) {
+              AudioFX.evadeWhoosh();
+              triggerMotion('hero', 'skill_dodge', 0.62, '#a855f7');
+              playActionVideo('hero-dodge');
+              sfx('완벽 회피 반격! -28', '#c084fc', 34, 36);
+            } else {
+              AudioFX.parryClang();
+              triggerMotion('hero', 'skill_block', 0.60, '#38bdf8');
+              playActionVideo('hero-block');
+              sfx('완벽 막기 반격! -28', '#38bdf8', 34, 36);
+            }
+            triggerMotion('boss', 'skill_atk', 0.64, '#fb923c');
+            doCamPunch(1.065, 10, 0.048);
             sparks(cw * 0.28, ch * 0.5, '#38bdf8', 52); spawnWave(cw*0.28, ch*0.5, '#38bdf8', 180, true); spawnWave(cw*0.28, ch*0.5, '#facc15', 120, true); doFlash('#38bdf8', 0.30);
           } else {
             heroHp -= skill.dmg;
             combo = 0; misses++;
-            heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.56;
+            heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.70; triggerMotion('boss', 'skill_atk', 0.68, '#f43f5e'); triggerMotion('hero', 'hit_heavy', 0.60, '#f43f5e'); doCamPunch(1.08, 15, 0.058);
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.55)');
+            playActionVideo(stage.id + '-skill');
             sfx(`스킬 피격! -${skill.dmg}`, '#f43f5e', 28, 38);
             sparks(cw * 0.26, ch * 0.5, '#f43f5e', 54); spawnSlash(cw*0.26, ch*0.5, '#f43f5e', 0.65, 280); spawnWave(cw*0.26, ch*0.5, '#f43f5e', 200, false); doFlash('#f43f5e', 0.38);
           }
@@ -1649,6 +2017,7 @@
       function startStage(idx) {
         clearTimers();
         clearQte();
+        stopActionVideo();
         stageIdx = idx;
         stage = STAGES[idx];
         heroHp = stage.heroHp; bossHp = Math.round(stage.hp * currentDiff.bossHpMul);
@@ -1690,6 +2059,8 @@
           paused = true;
           pauseAt = performance.now();
           pauseTimers();
+          if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
+          try { actionVideo.pause(); } catch (_) {}
           pauseOverlay.classList.remove('hidden');
           pauseBtn.textContent = '▶️';
           try { bgmEl.pause(); } catch (_) {}
@@ -1701,6 +2072,10 @@
           pauseOverlay.classList.add('hidden');
           pauseBtn.textContent = '⏸️';
           resumeTimers();
+          if (actionVideoOnDone && actionVideo.style.opacity === '1') {
+            actionVideoTimeout = setTimeout(actionVideoOnDone, Math.max(200, actionVideoDeadline - performance.now()));
+            try { const ap = actionVideo.play(); if (ap && ap.catch) ap.catch(() => {}); } catch (_) {}
+          }
           if (!globalMuted) { try { bgmEl.play().catch(() => {}); } catch (_) {} }
         }
       }
@@ -1712,6 +2087,7 @@
         pauseBtn.textContent = '⏸️';
         clearTimers();
         clearQte();
+        stopActionVideo();
         phase = 'IDLE';
         pickRandomMenuBg();
         resultOverlay.classList.add('hidden');
@@ -1732,7 +2108,7 @@
       bindTap(document.getElementById('retryBtn'), () => { AudioFX.ensure(); startStage(stageIdx); });
       bindTap(document.getElementById('nextStageBtn'), () => { AudioFX.ensure(); startStage(stageIdx + 1); });
       bindTap(document.getElementById('menuBtn'), () => {
-        clearTimers(); clearQte(); phase = 'IDLE';
+        clearTimers(); clearQte(); stopActionVideo(); phase = 'IDLE';
         resultOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); const _sbv=document.getElementById('startBgVideo'); if(_sbv){ _sbv.play().catch(()=>{}); } resize();
         updateHud();
