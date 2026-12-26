@@ -1556,6 +1556,7 @@
         } else {
           bossH = Math.min(ch * (stage.bossScale * 1.08), cw * 1.28);
           heroH = Math.min(ch * 1.02, cw * 0.78);
+          if (stage.id === 'baruka') bossH = heroH * 1.2;
         }
 
         const hTf = evalMotion(heroMot, true, cw, ch);
