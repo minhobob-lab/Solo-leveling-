@@ -1315,7 +1315,22 @@
         'beru-sk-1': 'videos/beru-sk-1.mp4',
         'beru-sk-2': 'videos/beru-sk-2.mp4',
         'beru-sk-3': 'videos/beru-sk-3.mp4',
-        'beru-sk-4': 'videos/beru-sk-4.mp4'
+        'beru-sk-4': 'videos/beru-sk-4.mp4',
+        'statue-sk-0': 'videos/statue-sk-0.mp4',
+        'statue-sk-1': 'videos/statue-sk-1.mp4',
+        'statue-sk-2': 'videos/statue-sk-2.mp4',
+        'statue-sk-3': 'videos/statue-sk-3.mp4',
+        'statue-sk-4': 'videos/statue-sk-4.mp4',
+        'igris-sk-0': 'videos/igris-sk-0.mp4',
+        'igris-sk-1': 'videos/igris-sk-1.mp4',
+        'igris-sk-2': 'videos/igris-sk-2.mp4',
+        'igris-sk-3': 'videos/igris-sk-3.mp4',
+        'igris-sk-4': 'videos/igris-sk-4.mp4',
+        'baruka-sk-0': 'videos/baruka-sk-0.mp4',
+        'baruka-sk-1': 'videos/baruka-sk-1.mp4',
+        'baruka-sk-2': 'videos/baruka-sk-2.mp4',
+        'baruka-sk-3': 'videos/baruka-sk-3.mp4',
+        'baruka-sk-4': 'videos/baruka-sk-4.mp4'
       };
       const ACTION_VIDEO_MAX_MS = 3200;
       let actionVideoTimeout = null;
@@ -2070,6 +2085,7 @@
 
         let vidKey = null;
         let isHeroVid = false;
+        let isBossGuardVid = false;
         if (kind === 'HERO') {
           if (success) {
             // ★ 타이밍: 스킬 영상이 먼저 재생되고, 보스 피격 연출(데미지·포즈·이펙트·타격음·HUD)은
@@ -2086,25 +2102,11 @@
           }
         } else {
           if (success) {
-            bossHp -= 28;
-            heroSp = Math.min(100, heroSp + 8);
-            combo += skill.count; bestCombo = Math.max(bestCombo, combo);
-            const isEvade = Math.random() < 0.48;
-            heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'hit'; poseTimer = 0.64;
-            if (isEvade) {
-              AudioFX.evadeWhoosh();
-              triggerMotion('hero', 'skill_dodge', 0.62, '#a855f7');
-              vidKey = 'hero-dodge';
-              sfx('완벽 회피 반격! -28', '#c084fc', 34, 36);
-            } else {
-              AudioFX.parryClang();
-              triggerMotion('hero', 'skill_block', 0.60, '#38bdf8');
-              vidKey = 'hero-block';
-              sfx('완벽 막기 반격! -28', '#38bdf8', 34, 36);
-            }
-            triggerMotion('boss', 'skill_atk', 0.64, '#fb923c');
-            doCamPunch(1.065, 10, 0.048);
-            sparks(cw * 0.28, ch * 0.5, '#38bdf8', 52); spawnWave(cw*0.28, ch*0.5, '#38bdf8', 180, true); spawnWave(cw*0.28, ch*0.5, '#facc15', 120, true); doFlash('#38bdf8', 0.30);
+            // ★ 타이밍: 막기/회피 성공 → 성진우 막기/회피 영상(hero-block / hero-dodge)이 먼저 재생되고,
+            //   인게임 막기/회피 연출(포즈·방패/잔상 모션·사운드·텍스트·HUD·반격 데미지)은 영상이 onended 로
+            //   완전히 끝난 직후(~120ms)에 이어진 뒤 다음 턴으로 넘어간다. (아래 isBossGuardVid 분기)
+            //   영상이 없거나 로드·재생 실패하면 기존 타이밍(즉시 연출 → 680ms 뒤 다음 턴)으로 안전 폴백.
+            isBossGuardVid = true;
           } else {
             heroHp -= skill.dmg;
             combo = 0; misses++;
@@ -2145,6 +2147,45 @@
           };
           // 영상 정상 종료 → 120ms 뒤 피격 연출 / 영상 실패·없음 → 즉시 피격 연출
           playHeroSkillVideo(skill, () => schedule(applyBossImpact, 120), () => applyBossImpact());
+          return;
+        }
+
+        if (isBossGuardVid) {
+          // ===== 보스 스킬 막기/회피 성공: 성진우 영상(hero-block/hero-dodge) 끝 → +120ms 인게임 막기/회피 연출 → 다음 턴 =====
+          phase = 'WAIT';
+          const isEvade = Math.random() < 0.48;
+          let guardImpactDone = false;
+          let guardNextQueued = false;
+          const applyHeroGuard = () => {
+            if (guardImpactDone || phase === 'ENDED') return;
+            guardImpactDone = true;
+            bossHp -= 28;
+            heroSp = Math.min(100, heroSp + 8);
+            combo += skill.count; bestCombo = Math.max(bestCombo, combo);
+            heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'hit'; poseTimer = 0.64;
+            if (isEvade) {
+              AudioFX.evadeWhoosh();
+              triggerMotion('hero', 'skill_dodge', 0.62, '#a855f7');
+              sfx('완벽 회피 반격! -28', '#c084fc', 34, 36);
+            } else {
+              AudioFX.parryClang();
+              triggerMotion('hero', 'skill_block', 0.60, '#38bdf8');
+              sfx('완벽 막기 반격! -28', '#38bdf8', 34, 36);
+            }
+            triggerMotion('boss', 'skill_atk', 0.64, '#fb923c');
+            doCamPunch(1.065, 10, 0.048);
+            sparks(cw * 0.28, ch * 0.5, '#38bdf8', 52); spawnWave(cw*0.28, ch*0.5, '#38bdf8', 180, true); spawnWave(cw*0.28, ch*0.5, '#facc15', 120, true); doFlash('#38bdf8', 0.30);
+            updateHud();
+            if (checkEnd()) return;
+            // 인게임 막기/회피 연출(0.64초)이 보인 뒤 다음 턴 (중복 예약 방지)
+            if (guardNextQueued || phase === 'ENDED') return;
+            guardNextQueued = true;
+            schedule(nextTurn, 680);
+          };
+          const guardKey = isEvade ? 'hero-dodge' : 'hero-block';
+          // 영상 정상 종료 → 120ms 여유 뒤 인게임 막기/회피 연출 / 영상 없음·실패 → 즉시 인게임 연출(기존 타이밍)
+          const guardStarted = playActionVideo(guardKey, () => schedule(applyHeroGuard, 120), () => applyHeroGuard());
+          if (!guardStarted) applyHeroGuard();
           return;
         }
 
