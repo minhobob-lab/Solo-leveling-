@@ -1300,7 +1300,22 @@
         'baruka-skill': 'videos/baruka-skill.mp4',
         'baran-skill': 'videos/baran-skill.mp4',
         'kargalgan-skill': 'videos/kargalgan-skill.mp4',
-        'beru-skill': 'videos/beru-skill.mp4'
+        'beru-skill': 'videos/beru-skill.mp4',
+        'baran-sk-0': 'videos/baran-sk-0.mp4',
+        'baran-sk-1': 'videos/baran-sk-1.mp4',
+        'baran-sk-2': 'videos/baran-sk-2.mp4',
+        'baran-sk-3': 'videos/baran-sk-3.mp4',
+        'baran-sk-4': 'videos/baran-sk-4.mp4',
+        'kargalgan-sk-0': 'videos/kargalgan-sk-0.mp4',
+        'kargalgan-sk-1': 'videos/kargalgan-sk-1.mp4',
+        'kargalgan-sk-2': 'videos/kargalgan-sk-2.mp4',
+        'kargalgan-sk-3': 'videos/kargalgan-sk-3.mp4',
+        'kargalgan-sk-4': 'videos/kargalgan-sk-4.mp4',
+        'beru-sk-0': 'videos/beru-sk-0.mp4',
+        'beru-sk-1': 'videos/beru-sk-1.mp4',
+        'beru-sk-2': 'videos/beru-sk-2.mp4',
+        'beru-sk-3': 'videos/beru-sk-3.mp4',
+        'beru-sk-4': 'videos/beru-sk-4.mp4'
       };
       const ACTION_VIDEO_MAX_MS = 3200;
       let actionVideoTimeout = null;
@@ -2009,11 +2024,21 @@
 
         if (isDef) {
           // 보스 스킬: 영상이 다 끝난 뒤 방어/회피 기억 버튼 표시 (영상 실패/없음 시 2950ms 폴백)
-          const started = playActionVideo(
-            stage.id + '-skill',
-            () => schedule(startPreviewBtns, 150),
-            () => schedule(startPreviewBtns, 2950)
-          );
+          // 해당 스킬 전용 영상(stage.id + '-sk-' + idx)이 있으면 그것을 먼저 재생 → 없거나 실패하면 공용 영상(stage.id + '-skill')으로 폴백
+          const bossDone = () => schedule(startPreviewBtns, 150);
+          const bossFail = () => schedule(startPreviewBtns, 2950);
+          const commonKey = stage.id + '-skill';
+          const playCommonBossVideo = () => {
+            if (hasActionVideo(commonKey) && playActionVideo(commonKey, bossDone, bossFail)) return true;
+            return false;
+          };
+          const skIdx = stage.skills.indexOf(skill);
+          const skKey = stage.id + '-sk-' + skIdx;
+          let started = false;
+          if (skIdx >= 0 && hasActionVideo(skKey)) {
+            started = playActionVideo(skKey, bossDone, () => { if (!playCommonBossVideo()) bossFail(); });
+          }
+          if (!started) started = playCommonBossVideo();
           if (!started) schedule(startPreviewBtns, 2950);
         } else {
           schedule(startPreviewBtns, 2950);
@@ -2174,8 +2199,13 @@
         say(`${stage.name} 출현! 오른손 공격, 왼손 방어!`);
         updateHud();
         startBgm();
-        // 전투 시작: 현재 보스 스킬 영상 + 성진우 막기/회피 + 스킬 영상들을 백그라운드로 미리 캐시
-        try { scheduleVideoPreload([stage.id + '-skill', 'hero-block', 'hero-dodge', 'hero-skill'].concat(HERO_SKILLS.map((s) => s.id))); } catch (_) {}
+        // 전투 시작: 현재 보스의 공용·스킬별 영상(존재하는 것만) + 성진우 막기/회피 + 스킬 영상들을 백그라운드로 미리 캐시
+        try {
+          const bossPreloadKeys = [stage.id + '-skill']
+            .concat(stage.skills.map((_, i) => stage.id + '-sk-' + i))
+            .filter((k) => hasActionVideo(k));
+          scheduleVideoPreload(bossPreloadKeys.concat(['hero-block', 'hero-dodge', 'hero-skill']).concat(HERO_SKILLS.map((s) => s.id)));
+        } catch (_) {}
         schedule(nextTurn, 560);
       }
 
