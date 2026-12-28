@@ -1611,17 +1611,17 @@
       // 테마 색상: 황금/진홍 (#fbbf24 · #f59e0b · #fde047 · #fb7185 · #f97316 · #fef08a)
       const CHAEIN_SKILLS = [
         { id: 'chaein-sk-flash', name: '섬광 돌진', cost: 30, count: 3, inputMs: 3600, dmg: 76, color: '#fbbf24',
-          pts: [[64, 34], [82, 50], [66, 68]] },
+          pts: [[59, 66], [73, 48], [86, 30]] },
         { id: 'chaein-sk-dance', name: '검무(劍舞)', cost: 50, count: 4, inputMs: 4200, dmg: 116, color: '#f59e0b',
-          pts: [[62, 30], [84, 36], [64, 66], [84, 64]] },
+          pts: [[73, 27], [86, 49], [73, 72], [60, 49]] },
         { id: 'chaein-sk-flurry', name: '연환 베기', cost: 65, count: 4, inputMs: 4000, dmg: 138, color: '#fde047',
-          pts: [[84, 28], [62, 46], [86, 56], [64, 72]] },
+          pts: [[60, 70], [86, 58], [60, 42], [86, 28]] },
         { id: 'chaein-sk-waltz', name: '검의 춤 · 회피 일섬', cost: 75, count: 4, inputMs: 4100, dmg: 130, heal: 28, color: '#fb7185',
-          pts: [[60, 68], [84, 32], [60, 32], [84, 68]] },
+          pts: [[85, 70], [62, 60], [62, 38], [85, 28]] },
         { id: 'chaein-sk-break', name: '빛의 검기 · 파갑', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f97316',
-          pts: [[73, 26], [60, 46], [86, 46], [64, 70], [82, 70]] },
+          pts: [[73, 49], [73, 26], [86, 49], [73, 72], [60, 49]] },
         { id: 'chaein-sk-light', name: '빛의 비(光雨)', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#fef08a', isArise: true,
-          pts: [[60, 28], [86, 30], [73, 49], [60, 70], [86, 68]] }
+          pts: [[60, 27], [73, 52], [86, 27], [65, 70], [81, 70]] }
       ];
       const CHAEIN_BTN_KO = ['섬광 돌진 (3)', '검무 (4)', '연환 베기 (4)', '검의 춤 (4·회복)', '빛의 검기 (5)', '빛의 비 (5)'];
       const CHAEIN_BTN_EN = ['Flash Lunge (3)', 'Sword Dance (4)', 'Tempest Flurry (4)', 'Waltz of Blades (4·Heal)', 'Radiant Break (5)', 'Sword of Light (5)'];
@@ -2490,15 +2490,17 @@
       }
 
       // 성진우 스킬: 스킬 고유 영상 → hero-skill → 캔버스 모션 순으로 폴백 (+ 완료 콜백)
+      // 반환값: 영상이 실제로 재생 시작되었으면 true (고유 영상 또는 폴백 첫 스킬 영상 hero-skill / chaein-sk-flash), 아무 영상도 시작 못하면 false
       function playHeroSkillVideo(skill, onDone, onFail) {
         const firstKey = activeHeroSkills()[0].id;   // 성진우 'hero-skill' | 차해인 'chaein-sk-flash'
         const own = (skill && skill.id) ? skill.id : firstKey;
         const fallback = () => {
-          if (own !== firstKey && playActionVideo(firstKey, onDone, onFail)) return;
+          if (own !== firstKey && playActionVideo(firstKey, onDone, onFail)) return true;
           if (onFail) onFail();
+          return false;
         };
-        if (playActionVideo(own, onDone, fallback)) return;
-        fallback();
+        if (playActionVideo(own, onDone, fallback)) return true;
+        return fallback();
       }
 
       function drawCoverBg(img) {
@@ -3141,7 +3143,15 @@
           if (!started) started = playCommonBossVideo();
           if (!started) schedule(startPreviewBtns, 2950);
         } else {
-          schedule(startPreviewBtns, 2950);
+          // 성진우·차해인 스킬: 보스 스킬과 동일한 타이밍 — 컷씬과 동시에 스킬 영상이 바로 재생되고,
+          //   영상 종료(onended) → 120ms 뒤 기억 버튼 순서 예고/입력 시작! (영상 실패·누락 후 폴백 재생 시에도 120ms)
+          //   고유 영상 실패 → 첫 스킬 영상(성진우 hero-skill / 차해인 chaein-sk-flash) 폴백은 playHeroSkillVideo 가 처리.
+          //   영상이 아예 시작되지 못하면(!started) 기존처럼 2950ms 폴백.
+          let heroVidStarted = false;
+          const heroDone = () => schedule(startPreviewBtns, 120);
+          const heroFail = () => { if (heroVidStarted) schedule(startPreviewBtns, 120); };
+          heroVidStarted = playHeroSkillVideo(skill, heroDone, heroFail);
+          if (!heroVidStarted) schedule(startPreviewBtns, 2950);
         }
 
         updateHud();
@@ -3170,16 +3180,17 @@
 
         let vidKey = null;
         let isHeroVid = false;
+        let heroImpactNow = false;
         let isBossGuardVid = false;
         if (kind === 'HERO') {
           if (success) {
-            // ★ 타이밍: 스킬 영상이 먼저 재생되고, 보스 피격 연출(데미지·포즈·이펙트·타격음·HUD)은
-            //   영상이 끝난 직후 applyBossImpact() 에서 한꺼번에 터진다. (아래 isHeroVid 분기)
-            isHeroVid = true;
-            heroPose = 'skill'; bossPose = 'idle'; poseTimer = 4.8;
-            triggerMotion('hero', 'skill_charge', 3.2, skill.color);
+            // ★ 타이밍(보스 스킬과 통일): 스킬 영상은 startSeq 에서 컷씬과 동시에 이미 재생 완료됐다.
+            //   여기서는 중복 영상 재생 없이(isHeroVid = false) 버튼 입력 성공 즉시 보스 피격 연출(applyBossImpact)이 터진다.
+            isHeroVid = false;
+            heroImpactNow = true;
           } else {
-            const small = Math.round(skill.dmg * 0.2);
+            // ★ 스킬 순서 실패 피해는 0 (기존 스킬 데미지 20% 소량 피해 제거) — bossHp 변화 없음 · 콤보 초기화 · 미스 +1
+            const small = 0;
             bossHp -= small;
             combo = 0; misses++;
             AudioFX.miss();
@@ -3203,8 +3214,8 @@
           }
         }
 
-        if (isHeroVid) {
-          // ===== 성진우 스킬 성공: [웹툰 컷인 영상 종료 → 130ms 플래시 + 컷인 닫힘] → 즉시 보스 피격(중복 hero-atk 공격 모션 없음!) =====
+        if (heroImpactNow) {
+          // ===== 성진우·차해인 스킬 성공: 영상은 startSeq 에서 이미 재생 완료(보스 스킬과 동일 타이밍) → 버튼 입력 성공 즉시 보스 피격! (중복 영상 재생·중복 hero-atk 공격 모션 없음!) =====
           phase = 'WAIT';
           let bossImpactDone = false;
           const applyBossImpact = () => {
@@ -3231,8 +3242,8 @@
             if (checkEnd()) return;
             schedule(nextTurn, 720);
           };
-          // 영상 정상 종료(onended): 그 자리에서 컷인 닫힘 + 플래시(playActionVideo.finish) → 곧바로 applyBossImpact() / 영상 없음·실패 → 즉시 피격
-          playHeroSkillVideo(skill, () => applyBossImpact(), () => applyBossImpact());
+          // 중복 영상 재생 없음(영상은 startSeq 에서 이미 끝남) → 즉시 보스 피격 연출
+          applyBossImpact();
           return;
         }
 
