@@ -319,7 +319,7 @@
       object-fit: contain; object-position: center bottom;
       opacity: 0.82;
       mix-blend-mode: lighten;
-      filter: contrast(1.15) saturate(1.22) drop-shadow(0 0 22px rgba(232,121,249,0.65));
+      will-change: transform, opacity;
       animation: kenBurns 3.0s ease-out forwards;
     }
     .cutscene-text {
@@ -2724,10 +2724,18 @@
         if (o.sx !== 1 || o.sy !== 1) ctx.scale(o.sx, o.sy);
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = o.alpha != null ? o.alpha : 1.0;
-        if (isHit) ctx.filter = 'brightness(1.85) contrast(1.22)';
-        else ctx.filter = 'contrast(1.07) saturate(1.10)';
         ctx.drawImage(img, -dw / 2, -dh, dw, dh);
-        ctx.filter = 'none';
+        // [60fps 렉 제거] 피격 번쩍임: 무거운 Canvas 필터 대신 캐릭터 위치에 가벼운 반투명 흰 글로우 1회
+        if (isHit) {
+          const hg = ctx.createRadialGradient(0, -dh * 0.5, dh * 0.05, 0, -dh * 0.5, dh * 0.52);
+          hg.addColorStop(0, 'rgba(255,255,255,0.55)');
+          hg.addColorStop(0.55, 'rgba(255,255,255,0.20)');
+          hg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.ellipse(0, -dh * 0.5, dw * 0.5, dh * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
 
         // 막기/패링 전용 에너지 가드 실드
@@ -2757,6 +2765,7 @@
         }
       }
 
+      const VIDEO_DRAW_INTERVAL_MS = 100;   // [60fps 렉 제거] 스킬 영상 재생 중 뒤 캔버스 갱신 간격(10fps 이하)
       function render(ts) {
         if (!render.last) render.last = ts;
         const dt = paused ? 0 : Math.min(0.05, (ts - render.last) / 1000);
@@ -2783,16 +2792,19 @@
           if (guardGhost) { guardGhost.life -= effDt; if (guardGhost.life <= 0) guardGhost = null; }   // [가드 v2] 회피 잔상 페이드아웃
         }
 
-        // 영상 오버레이 재생 중: 캔버스는 0.16 불투명도로 가려지므로 4프레임에 1번만 그려 GPU/CPU 부담을 대폭 줄인다.
+        // [60fps 렉 제거] 영상 오버레이 재생 중: 영상이 화면 중앙을 덮고 캔버스는 0.25 불투명도로 가려지므로
+        // 캔버스 전체 그리기를 약 100ms 간격(10fps 이하)으로만 갱신해 CPU/GPU·발열을 영상 디코딩에 양보한다.
+        // dt·tAnim·tickFrameTimeouts 는 매 프레임 그대로 진행되고, 영상이 끝나면 다음 프레임부터 즉시 60fps 복귀.
         if (actionVideoPlaying && !paused) {
-          render.vframe = (render.vframe || 0) + 1;
-          if ((render.vframe & 3) !== 0) {
+          const vLast = typeof render.videoLast === 'number' ? render.videoLast : -1e9;
+          if (ts - vLast < VIDEO_DRAW_INTERVAL_MS) {
             tickFrameTimeouts();
             requestAnimationFrame(render);
             return;
           }
+          render.videoLast = ts;
         } else {
-          render.vframe = 0;
+          render.videoLast = -1e9;
         }
 
         ctx.save();
@@ -2903,9 +2915,7 @@
           if (g.rot) ctx.rotate(g.rot);
           ctx.scale(g.sx, g.sy);
           ctx.globalAlpha = g.alpha * (g.life / g.maxLife);
-          ctx.filter = 'brightness(1.4) saturate(1.5)';
           ctx.drawImage(im, -dw / 2, -g.h, dw, g.h);
-          ctx.filter = 'none';
           ctx.restore();
         }
 
@@ -2925,9 +2935,7 @@
             const gW = guardGhost.h * (gIm.naturalWidth / gIm.naturalHeight);
             ctx.save();
             ctx.globalAlpha = guardGhost.alpha * Math.max(0, guardGhost.life / guardGhost.maxLife);
-            ctx.filter = 'brightness(1.5) saturate(1.4)';
             ctx.drawImage(gIm, guardGhost.x - gW / 2, guardGhost.y - guardGhost.h, gW, guardGhost.h);
-            ctx.filter = 'none';
             ctx.restore();
           }
         }
