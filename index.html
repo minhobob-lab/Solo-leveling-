@@ -90,9 +90,9 @@
       opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(0); z-index: 33;   /* [v32] 전투화면 밖 이탈 0px (overflow + clip-path 이중 잠금) */
       background: transparent;
       mix-blend-mode: screen;
-      /* 위아래 6% 투명 페더 (세로 마스크) */
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 94%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 94%, transparent 100%);
+      /* [v33] 위아래 16% 투명 페더로 대폭 강화 (transparent 0% → 0.45 7% → #000 16% · 84% → 0.45 93% → transparent 100%) */
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 7%, #000 16%, #000 84%, rgba(0,0,0,0.45) 93%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 7%, #000 16%, #000 84%, rgba(0,0,0,0.45) 93%, transparent 100%);
       -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
       -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
       will-change: transform, opacity; backface-visibility: hidden;
@@ -108,9 +108,14 @@
       max-height: 96%; max-width: 96%; width: auto; height: auto; aspect-ratio: 640 / 1138;
       object-fit: contain; object-position: center center;
       background: transparent;
-      /* 좌우 5% 투명 페더 (가로 마스크) */
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+      /* [v33] 좌우 18% 투명 페더 (가로 마스크) — 구형 브라우저용 단일 마스크 fallback 을 먼저 선언 */
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 8%, #000 18%, #000 82%, rgba(0,0,0,0.4) 92%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 8%, #000 18%, #000 82%, rgba(0,0,0,0.4) 92%, transparent 100%);
+      /* [v33] 2축 페더: 수평 18% × 수직 14% 마스크 교차 — 확대·이동된 #actionVideo 위아래 직선 경계도 사라짐 */
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 8%, #000 18%, #000 82%, rgba(0,0,0,0.4) 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 7%, #000 14%, #000 86%, rgba(0,0,0,0.4) 93%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 8%, #000 18%, #000 82%, rgba(0,0,0,0.4) 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 7%, #000 14%, #000 86%, rgba(0,0,0,0.4) 93%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
       -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
       -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
       pointer-events: none; display: block;
@@ -2728,24 +2733,34 @@
           cx = cw * (isHeroCut ? (land ? 0.26 : 0.24) : (land ? 0.73 : ((stage.id === 'sillad' || stage.id === 'rakan') ? 0.62 : 0.76)));
           footY = ch * 1.02; visH = hh * 0.90;
         }
+        // [v33] 캐릭터별 영상 배율 보정: 차해인은 계산 scale×1.28(하한 0.78) · 카르갈간은 축소 금지(하한 1.00)
+        const isChaeinCut = String(key).indexOf('chaein-') === 0;
+        const isKargalganCut = String(key).indexOf('kargalgan-') === 0;
         // 영상 박스(contain) — #actionVideo: left 50% top 50%, max 96%, aspect 640/1138
         const avAspect = 640 / 1138;
         const rw = Math.min(cw * 0.96, ch * 0.96 * avAspect);
         const rh = rw / avAspect;
-        const scale = Math.max(0.55, Math.min(2.2, visH / Math.max(1, rh * anchor.charH)));
+        let rawScale = visH / Math.max(1, rh * anchor.charH);
+        if (isChaeinCut) rawScale *= 1.28;                                   // [v33] 차해인 확대
+        const minScale = isChaeinCut ? 0.78 : (isKargalganCut ? 1.00 : 0.55); // [v33] 차해인 하한 0.78 · 카르갈간 하한 1.00
+        const scale = Math.max(minScale, Math.min(2.2, rawScale));
         // 안전 클램프: 캐릭터 중심·발끝이 전투화면을 벗어나지 않도록
         const safeCx = Math.max(cw * 0.06, Math.min(cw * 0.94, cx));
         const safeFootY = Math.max(ch * 0.25, Math.min(ch * 1.02, footY));
+        // [v33] 카르갈간: 영상 속 발끝이 전투창 아래로 내려가지 않게 ty 상한 클램프 (<= min(canvasFootY, 0.94ch))
+        const footLimitY = isKargalganCut ? Math.min(safeFootY, ch * 0.94) : safeFootY;
         const ox = (anchor.cx - 0.5) * rw * scale;     // 영상 중심 → 영상 속 캐릭터 중심
         const oy = (anchor.footY - 0.5) * rh * scale;  // 영상 중심 → 영상 속 캐릭터 발끝
         const tx = safeCx - cw / 2 - ox;
-        const ty = safeFootY - ch / 2 - oy;
+        let ty = safeFootY - ch / 2 - oy;
+        if (isKargalganCut) ty = Math.min(ty, footLimitY - ch / 2 - oy);      // [v33] ty 상한 클램프
         // 정착(settle): 중심 쪽으로 40%만 이동 (발끝 기준선은 화면 아래쪽 유지)
         const settleX = safeCx + (cw / 2 - safeCx) * 0.40;
-        const settleY = safeFootY + (ch * 0.86 - safeFootY) * 0.40;
+        let settleY = safeFootY + (ch * 0.86 - safeFootY) * 0.40;
+        if (isKargalganCut) settleY = Math.min(settleY, ch * 0.92);            // [v33] settleTy 도 0.92ch 위로 제한
         const tx1 = settleX - cw / 2 - ox;
         const ty1 = settleY - ch / 2 - oy;
-        return { key, isHero: isHeroCut, anchor, scale, tx, ty, tx1, ty1, rw, rh, cx: safeCx, footY: safeFootY, visH };
+        return { key, isHero: isHeroCut, anchor, scale, tx, ty, tx1, ty1, rw, rh, cx: safeCx, footY: footLimitY, visH };
       }
       function videoAlignTransform(tx, ty, scale) {
         return 'translate(-50%, -50%) translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
