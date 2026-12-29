@@ -6,6 +6,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
   <title>나혼자만 레벨업</title>
+  <!-- [v31] 공유(OG/Twitter) 메타 태그 — og-thumb.jpg(1200×630)는 index.html 과 같은 폴더(저장소 루트)에 함께 올린다. 절대경로 URL 미확정이라 상대경로 사용 -->
+  <meta name="description" content="나 혼자만 레벨업 팬게임 — 10대 보스와 맞서는 QTE 액션 보스 러시. 기억한 순서대로 버튼을 눌러 스킬을 발동하는 무료 웹게임 (성진우·차해인 2인 플레이, 난이도 4단계)." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="나혼자만 레벨업 — BOSS RUSH" />
+  <meta property="og:description" content="10대 보스를 격파하라! 기억한 순서대로 누르는 QTE 보스 러시 · 성진우·차해인 스킬 액션 웹게임" />
+  <meta property="og:image" content="og-thumb.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="og-thumb.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
@@ -304,7 +314,7 @@
       content: "";
       position: absolute; inset: -40%;
       background: repeating-conic-gradient(from 0deg, rgba(232,121,249,0.22) 0deg 6deg, transparent 6deg 18deg);
-      animation: spinLines 2.8s linear infinite;
+      animation: spinLines 9s linear infinite;   /* [v31] 컷씬 스피드라인 회전 진정 (2.8s → 9s) */
       pointer-events: none; z-index: 1;
     }
     .cutscene-panel.boss::before {
@@ -312,7 +322,7 @@
     }
     @keyframes spinLines { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .cutscene-panel.go {
-      animation: cutsceneClean 3.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: cutsceneClean 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;   /* [v31] 3.0s → 1.4s (컷씬 1400ms와 동기) */
     }
     .cutscene-img {
       position: absolute; inset: 0; width: 100%; height: 100%;
@@ -320,7 +330,7 @@
       opacity: 0.82;
       mix-blend-mode: lighten;
       will-change: transform, opacity;
-      animation: kenBurns 3.0s ease-out forwards;
+      animation: kenBurns 1.4s ease-out forwards;   /* [v31] 3.0s → 1.4s (컷씬 1400ms와 동기) */
     }
     .cutscene-text {
       position: relative; z-index: 2;
@@ -341,15 +351,16 @@
     .cutscene-panel.boss .cutscene-title {
       text-shadow: 0 4px 20px rgba(0,0,0,0.98), 0 0 30px rgba(244,63,94,0.95);
     }
+    /* [v31] 컷씬 중 캐릭터 과도한 움직임 진정 — kenBurns 줌 1.0→1.035(이동 0) · cutsceneClean 스케일 0.98→1.01 */
     @keyframes kenBurns {
-      0% { transform: scale(1.0); }
-      100% { transform: scale(1.18); }
+      0% { transform: scale(1.0) translate(0, 0); }
+      100% { transform: scale(1.035) translate(0, 0); }
     }
     @keyframes cutsceneClean {
-      0% { transform: scale(0.92); opacity: 0; }
+      0% { transform: scale(0.98); opacity: 0; }
       10% { transform: scale(1.0); opacity: 1; }
-      84% { transform: scale(1.02); opacity: 1; }
-      100% { transform: scale(1.06); opacity: 0; }
+      84% { transform: scale(1.005); opacity: 1; }
+      100% { transform: scale(1.01); opacity: 0; }
     }
     /* skPulse: 사용처 없음 확인. box-shadow 애니메이션 제거 → opacity만 깜빡이도록 경량화 */
     @keyframes skPulse {
@@ -1441,7 +1452,7 @@
         '참격! -{dmg}': 'SLASH! -{dmg}',
         '피격! -{dmg}': 'HIT! -{dmg}',
         '함정 버튼!': 'TRAP BUTTON!',
-        '순서 실패! -{dmg}': 'ORDER FAILED! -{dmg}',
+        '순서 실패!': 'ORDER FAILED!',   // [v31] 피해 0 고정이라 '-{dmg}'('-0') 제거
         '스킬 피격! -{dmg}': 'SKILL HIT! -{dmg}',
         '완벽 회피 반격! -28': 'PERFECT DODGE! -28',
         '완벽 막기 반격! -28': 'PERFECT BLOCK! -28',
@@ -1976,6 +1987,12 @@
         return s;
       }
       const HERO_GUARD_APEX_MS = { block: guardFrameStartMs('block', 2), dodge: guardFrameStartMs('dodge', 2) }; // block 160ms · dodge 150ms
+      // [v31] 세로 모드 회피 5프레임 좌측 안전 클램프: 스프라이트 왼쪽 알파 경계(α≥64) 비율 x0 — CHAR_IMAGES 실측값
+      //       최소 중심 X = 2px + dw * (0.5 - x0) → 세로 화면 왼쪽 잘림 0 (minLeft ≥ 2px)
+      const PORTRAIT_DODGE_LEFT_X0 = {
+        'fb-hero-dodge-0': 0.0822, 'fb-hero-dodge-1': 0.0268, 'fb-hero-dodge-2': 0.0234, 'fb-hero-dodge-3': 0.0570, 'fb-hero-dodge-4': 0.1342,
+        'fb-chaein-dodge-0': 0.2274, 'fb-chaein-dodge-1': 0.2251, 'fb-chaein-dodge-2': 0.0102, 'fb-chaein-dodge-3': 0.2228, 'fb-chaein-dodge-4': 0.2240
+      };
       let heroGuardAnim = null;                     // { type:'block'|'dodge', t:초, fired:{} }
       let guardBossShake = 0;                       // 막기 정점~프레임3 구간의 짧은 넉백 반동 진동 상태
       let guardGhost = null;                        // 회피 정점: 원래 자리에 남는 흐린 잔상 1개 { key, x, y, h, alpha, life, maxLife }
@@ -2285,6 +2302,7 @@
       const sfxLayer = document.getElementById('sfxLayer');
       const cutinBanner = document.getElementById('cutinBanner');
       const skillBanner = document.getElementById('skillBanner');
+      const cutsceneLayerEl = document.getElementById('cutsceneLayer');   // [v31] 스킬 컷씬 표시 중 판정(캐릭터 모션 진정)
       const startOverlay = document.getElementById('startOverlay');
       const resultOverlay = document.getElementById('resultOverlay');
       let cw = 800, ch = 460;
@@ -2376,7 +2394,7 @@
         schedule(() => {
           layer.classList.add('hidden');
           panel.classList.remove('go');
-        }, 3020);
+        }, 1400);   // [v31] 컷씬 3.02s → 1.4s (CSS cutsceneClean/kenBurns 1.4s와 동기)
       }
 
       function showCutin(text, isBoss = false) {
@@ -2860,17 +2878,37 @@
         hTf.auraColor = heroMot.color;
         const bTf = evalMotion(bossMot, false, cw, ch);
         bTf.auraColor = bossMot.color;
+        // [v31] 스킬 컷씬 표시 중에는 뒤 캔버스의 모든 캐릭터(성진우·차해인·보스 10종)가 과하게 흔들리지 않도록
+        //       기모으기·호흡·오프셋·스케일을 30%로 진정 (cutsceneLayer 가 보이는 동안에만)
+        const cutsceneCalm = (cutsceneLayerEl && !cutsceneLayerEl.classList.contains('hidden')) ? 0.3 : 1;
+        if (cutsceneCalm !== 1) {
+          [hTf, bTf].forEach((tf) => {
+            tf.ox *= cutsceneCalm; tf.oy *= cutsceneCalm; tf.rot *= cutsceneCalm;
+            tf.sx = 1 + (tf.sx - 1) * cutsceneCalm; tf.sy = 1 + (tf.sy - 1) * cutsceneCalm;
+            tf.aura *= cutsceneCalm;
+          });
+        }
 
         // [가드 v2] 막기·회피 5프레임 동안 보스의 짧은 넉백 반동과 성진우 slideX 를 같은 타임라인(t)으로 동시 구동 (보스 공격 돌진 없음)
         const heroBaseX = cw * (isLandscape ? 0.26 : 0.24);
-        const bossBaseX = cw * (isLandscape ? 0.73 : 0.76);
+        // [v31] 세로 모드: 실라드·라칸은 오른쪽 끝이 화면 밖으로 잘리지 않도록 안쪽으로 살짝 당김 (가로 0.73 · 다른 보스 세로 0.76 그대로)
+        const bossBaseX = cw * (isLandscape ? 0.73 : ((stage.id === 'sillad' || stage.id === 'rakan') ? 0.62 : 0.76));
         const gSync = heroGuardAnim ? evalHeroGuardSync(heroGuardAnim, cw) : null;
         if (gSync) bTf.rot += gSync.bossRot;
-        const heroX = heroBaseX + hTf.ox + (gSync ? gSync.heroOx : 0);
-        const heroY = gy + Math.sin(tAnim * 3.4) * 4 + hTf.oy;
+        let heroX = heroBaseX + hTf.ox + (gSync ? gSync.heroOx : 0);
+        // [v31] 세로 모드: 회피 5프레임이 화면 왼쪽 밖으로 잘리지 않도록 안전 클램프 (α≥64 좌측 경계 기준 minLeft ≥ 2px)
+        if (!isLandscape && gSync && heroGuardAnim.type === 'dodge') {
+          const dodgeIm = ensureImg(heroImgKey);
+          const dodgeX0 = PORTRAIT_DODGE_LEFT_X0[heroImgKey];
+          if (dodgeIm && dodgeIm.naturalWidth && dodgeIm.naturalHeight && dodgeX0 !== undefined) {
+            const dodgeMinX = 2 + heroH * (dodgeIm.naturalWidth / dodgeIm.naturalHeight) * (0.5 - dodgeX0);
+            if (heroX < dodgeMinX) heroX = dodgeMinX;
+          }
+        }
+        const heroY = gy + Math.sin(tAnim * 3.4) * 4 * cutsceneCalm + hTf.oy;
         const bKey = 'fb-' + stage.id + '-' + (bossPose === 'skill' ? 'skill' : bossPose === 'atk' ? 'atk' : bossPose === 'hit' ? 'hit' : 'idle');   // [가드 v2] 막기·회피 중에도 fb-{boss}-atk 로 바뀌지 않고 idle 제자리
         const bossX = bossBaseX + bTf.ox + (gSync ? gSync.bossOx + gSync.bossShakeX : 0);
-        const bossY = gy + Math.sin(tAnim * 2.5) * 4 + bTf.oy + (gSync ? gSync.bossShakeY : 0);
+        const bossY = gy + Math.sin(tAnim * 2.5) * 4 * cutsceneCalm + bTf.oy + (gSync ? gSync.bossShakeY : 0);
         if (heroGuardAnim) tickHeroGuardEvents(heroBaseX, gy + Math.sin(tAnim * 3.4) * 4, heroH, heroX, heroY);
         // [일반 공격 4단계] 타격 정점(진행률 0.42) 단발 이벤트 — 0.04s 히트스톱 · 스파크
         if (!paused) {
@@ -3191,7 +3229,7 @@
         schedule(nextTurn, 620);
       }
 
-      // [2][3] 스킬: 3초 대형 컷씬 -> 고정 위치 0.5초씩 기억 플래시 -> 숨긴 뒤 순서대로 터치!
+      // [2][3] 스킬: 1.4초 대형 컷씬 -> 고정 위치 0.5초씩 기억 플래시 -> 숨긴 뒤 순서대로 터치!  [v31] 3초 → 1.4초
       function getBossPattern(idx) {
         // 스테이지가 올라갈수록 정순 유지, 속도만 단계적으로 가속!
         const table = [
@@ -3232,8 +3270,9 @@
         phase = 'SEQ_PREVIEW';
         const isDef = kind === 'BOSS';
         const cutImgKey = isDef ? ('fb-' + stage.id + '-skill') : (heroDef().prefix + '-skill');
-        if (isDef) { bossPose = 'skill'; heroPose = 'idle'; triggerMotion('boss', 'skill_charge', 2.95, '#fb923c'); }
-        else { heroPose = 'skill'; bossPose = 'idle'; triggerMotion('hero', 'skill_charge', 2.95, skill.color); }
+        // [v31] 스킬 컷씬 1.4s와 기모으기 모션 길이 동기 (2.95s → 1.4s)
+        if (isDef) { bossPose = 'skill'; heroPose = 'idle'; triggerMotion('boss', 'skill_charge', 1.4, '#fb923c'); }
+        else { heroPose = 'skill'; bossPose = 'idle'; triggerMotion('hero', 'skill_charge', 1.4, skill.color); }
         poseTimer = 3.2;
         showCutscene(isDef, skill.name, cutImgKey);
         if (kind === 'HERO' && skill.isArise) AudioFX.arise();
@@ -3331,8 +3370,8 @@
 
         // ★ [버튼 먼저 → 영상 나중] 컷씬·기억 단계(SEQ_PREVIEW) → 입력 단계(SEQ_INPUT) 버튼을 모두 입력한 뒤
         //   finishSeq() 에서 스킬 영상(성진우·차해인·보스 모두)을 재생한다.
-        //   startSeq 에서는 영상을 재생하지 않고, 3초 컷씬 뒤(2950ms) 바로 기억 버튼을 보여준다.
-        schedule(startPreviewBtns, 2950);
+        //   startSeq 에서는 영상을 재생하지 않고, 1.4초 컷씬 뒤(1400ms) 바로 기억 버튼을 보여준다.  [v31] 2950 → 1400
+        schedule(startPreviewBtns, 1400);
 
         updateHud();
       }
@@ -3400,7 +3439,7 @@
           bossHp -= small;
           combo = 0; misses++;
           AudioFX.miss();
-          sfx(t('순서 실패! -{dmg}', { dmg: small }), '#fb7185', 66, 38);
+          sfx(t('순서 실패!'), '#fb7185', 66, 38);   // [v31] '-0' 제거 (small = 0 고정 · 피해 없음 로직 유지)
           updateHud();
           if (checkEnd()) return;
           schedule(nextTurn, 680);
