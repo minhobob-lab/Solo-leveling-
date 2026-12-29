@@ -75,6 +75,7 @@
       position: relative; flex: 1; min-height: 0; width: 100%;
       background: #060912; border: 2px solid rgba(56,189,248,0.35);
       border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85);
+      clip-path: inset(0);   /* [v32] 모바일 GPU 합성(mix-blend-mode·will-change)에서도 영상이 1px도 밖으로 새지 않게 이중 잠금 */
     }
     #battleCanvas { display: block; width: 100%; height: 100%; margin: 0 auto; touch-action: none; transition: opacity 0.14s ease; }
     /* ===== [웹툰 컷인] 스킬 영상 = 전투화면(#stagePanel) 안 가득 Webtoon Cut-In BC-2 (screen 100% · dim 0.25 · 테두리 0 · 페더 페이드) ===== */
@@ -86,7 +87,7 @@
     #cutinFrame {
       position: absolute; inset: 0; top: 0; left: 0; width: 100%; height: 100%;
       transform: scaleY(0.08); transform-origin: 50% 50%;
-      opacity: 0; pointer-events: none; overflow: hidden; z-index: 33;
+      opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(0); z-index: 33;   /* [v32] 전투화면 밖 이탈 0px (overflow + clip-path 이중 잠금) */
       background: transparent;
       mix-blend-mode: screen;
       /* 위아래 6% 투명 페더 (세로 마스크) */
@@ -325,8 +326,14 @@
       animation: cutsceneClean 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;   /* [v31] 3.0s → 1.4s (컷씬 1400ms와 동기) */
     }
     .cutscene-img {
-      position: absolute; inset: 0; width: 100%; height: 100%;
+      /* [v32] 컷씬 캐릭터 하단 고정: top:auto + bottom:0 + transform-origin: center bottom —
+         kenBurns 확대(scale 1.0→1.035)가 캐릭터를 위로 밀지 않고 발끝 기준으로만 커진다.
+         --cs-foot-pad 는 showCutscene() 이 fb-*-skill 스프라이트의 하단 투명 여백(1-bot)만큼 음수%로 채워
+         "보이는 발끝"을 컷씬 패널 하단 기준선에 맞춘다. */
+      position: absolute; left: 0; right: 0; top: auto; bottom: var(--cs-foot-pad, 0%);
+      width: 100%; height: 100%;
       object-fit: contain; object-position: center bottom;
+      transform-origin: center bottom;
       opacity: 0.82;
       mix-blend-mode: lighten;
       will-change: transform, opacity;
@@ -2386,6 +2393,13 @@
         lastCutscene = { isBoss: !!isBoss, skillName };
         applyCutsceneText();
         img.src = CHAR_IMAGES[imgKey] || '';
+        // [v32] 컷씬 캐릭터 하단 고정: fb-*-skill 스프라이트의 하단 투명 여백(1-bot)만큼 이미지를 아래로 내려
+        //       "보이는 발끝"이 컷씬 패널 하단 기준선에 오게 한다 (transform-origin: center bottom 은 CSS 고정)
+        const csAlpha = CHAR_ALPHA_Y[imgKey];
+        const csFootPad = csAlpha ? Math.max(0, 1 - csAlpha[1]) : 0;
+        img.dataset.footPad = csFootPad.toFixed(4);
+        if (img.style.setProperty) img.style.setProperty('--cs-foot-pad', (-csFootPad * 100).toFixed(2) + '%');
+        else img.style['--cs-foot-pad'] = (-csFootPad * 100).toFixed(2) + '%';
         panel.className = 'cutscene-panel' + (isBoss ? ' boss' : '');
         layer.classList.remove('hidden');
         void panel.offsetWidth;
@@ -2488,11 +2502,85 @@
         'chaein-sk-light': 'videos/chaein-sk-light.mp4'
       };
       const ACTION_VIDEO_MAX_MS = 3200;
+      // [v32] 스킬 영상 첫 프레임 캐릭터 앵커 실측 (영상 정규화 [0..1] · cx 중심X · footY 발끝Y · charH 보이는키)
+      //       66개 활성 영상(videos/*.mp4) · measure_video_anchors.py 로 생성 · downloads/v32-video-anchor-check.jpg 육안 확인
+      const VIDEO_CHAR_ANCHOR = {
+        'hero-skill': { cx: 0.5000, footY: 0.9464, charH: 0.6081 }, 'hero-sk-ruler': { cx: 0.4797, footY: 0.9622, charH: 0.6555 },
+        'hero-sk-throw': { cx: 0.5000, footY: 0.9517, charH: 0.8515 }, 'hero-sk-exchange': { cx: 0.4773, footY: 0.9736, charH: 0.8779 },
+        'hero-sk-fear': { cx: 0.5062, footY: 0.9587, charH: 0.8234 }, 'hero-sk-arise': { cx: 0.5719, footY: 0.8664, charH: 0.4991 },
+        'statue-skill': { cx: 0.5000, footY: 0.9600, charH: 0.9000 }, 'igris-skill': { cx: 0.5000, footY: 0.9600, charH: 0.9000 },
+        'baruka-skill': { cx: 0.5000, footY: 0.9600, charH: 0.9000 }, 'baran-skill': { cx: 0.5000, footY: 0.9600, charH: 0.9000 },
+        'kargalgan-skill': { cx: 0.5000, footY: 0.9600, charH: 0.9000 }, 'beru-skill': { cx: 0.5000, footY: 0.9600, charH: 0.9000 },
+        'baran-sk-0': { cx: 0.4453, footY: 0.8295, charH: 0.6397 }, 'baran-sk-1': { cx: 0.4461, footY: 0.8286, charH: 0.6388 },
+        'baran-sk-2': { cx: 0.4430, footY: 0.8286, charH: 0.6301 }, 'baran-sk-3': { cx: 0.4430, footY: 0.8286, charH: 0.6292 },
+        'baran-sk-4': { cx: 0.4453, footY: 0.8295, charH: 0.6397 }, 'kargalgan-sk-0': { cx: 0.5000, footY: 0.8032, charH: 0.6125 },
+        'kargalgan-sk-1': { cx: 0.5008, footY: 0.8040, charH: 0.6142 }, 'kargalgan-sk-2': { cx: 0.5227, footY: 0.9095, charH: 0.8304 },
+        'kargalgan-sk-3': { cx: 0.5227, footY: 0.8735, charH: 0.7935 }, 'kargalgan-sk-4': { cx: 0.5023, footY: 0.8032, charH: 0.6116 },
+        'beru-sk-0': { cx: 0.5031, footY: 0.8120, charH: 0.6125 }, 'beru-sk-1': { cx: 0.5188, footY: 0.8111, charH: 0.6037 },
+        'beru-sk-2': { cx: 0.5188, footY: 0.8111, charH: 0.6028 }, 'beru-sk-3': { cx: 0.5055, footY: 0.8120, charH: 0.6125 },
+        'beru-sk-4': { cx: 0.5047, footY: 0.8120, charH: 0.6125 }, 'statue-sk-0': { cx: 0.5039, footY: 0.8366, charH: 0.6661 },
+        'statue-sk-1': { cx: 0.5031, footY: 0.8366, charH: 0.6670 }, 'statue-sk-2': { cx: 0.5039, footY: 0.8366, charH: 0.6670 },
+        'statue-sk-3': { cx: 0.5039, footY: 0.8366, charH: 0.6670 }, 'statue-sk-4': { cx: 0.5031, footY: 0.8366, charH: 0.6661 },
+        'igris-sk-0': { cx: 0.5062, footY: 0.8445, charH: 0.6880 }, 'igris-sk-1': { cx: 0.5062, footY: 0.8453, charH: 0.6907 },
+        'igris-sk-2': { cx: 0.5070, footY: 0.8453, charH: 0.6801 }, 'igris-sk-3': { cx: 0.4977, footY: 0.8445, charH: 0.6863 },
+        'igris-sk-4': { cx: 0.4984, footY: 0.8453, charH: 0.6889 }, 'baruka-sk-0': { cx: 0.5039, footY: 0.9411, charH: 0.8831 },
+        'baruka-sk-1': { cx: 0.5039, footY: 0.9402, charH: 0.8594 }, 'baruka-sk-2': { cx: 0.5031, footY: 0.9411, charH: 0.8814 },
+        'baruka-sk-3': { cx: 0.5031, footY: 0.9411, charH: 0.8603 }, 'baruka-sk-4': { cx: 0.5039, footY: 0.9411, charH: 0.8831 },
+        'kasaka-sk-0': { cx: 0.5008, footY: 0.8304, charH: 0.5536 }, 'kasaka-sk-1': { cx: 0.5008, footY: 0.8295, charH: 0.6749 },
+        'kasaka-sk-2': { cx: 0.5016, footY: 0.8278, charH: 0.4464 }, 'hwang-sk-0': { cx: 0.4984, footY: 0.8409, charH: 0.5510 },
+        'hwang-sk-1': { cx: 0.4898, footY: 0.8401, charH: 0.7109 }, 'hwang-sk-2': { cx: 0.4898, footY: 0.8401, charH: 0.7100 },
+        'hwang-sk-3': { cx: 0.4906, footY: 0.8401, charH: 0.7153 }, 'hwang-sk-4': { cx: 0.4992, footY: 0.8418, charH: 0.5518 },
+        'sillad-sk-0': { cx: 0.5016, footY: 0.9587, charH: 0.5852 }, 'sillad-sk-1': { cx: 0.5008, footY: 0.9578, charH: 0.7909 },
+        'sillad-sk-2': { cx: 0.4945, footY: 0.9578, charH: 0.7004 }, 'sillad-sk-3': { cx: 0.5031, footY: 0.9587, charH: 0.5852 },
+        'sillad-sk-4': { cx: 0.4953, footY: 0.9578, charH: 0.7004 }, 'rakan-sk-0': { cx: 0.4977, footY: 0.9578, charH: 0.6397 },
+        'rakan-sk-1': { cx: 0.5172, footY: 0.9569, charH: 0.6863 }, 'rakan-sk-2': { cx: 0.5016, footY: 0.9578, charH: 0.6907 },
+        'rakan-sk-3': { cx: 0.5008, footY: 0.9578, charH: 0.6907 }, 'rakan-sk-4': { cx: 0.4992, footY: 0.9578, charH: 0.6397 },
+        'chaein-sk-flash': { cx: 0.5000, footY: 1.0000, charH: 0.8234 }, 'chaein-sk-dance': { cx: 0.5484, footY: 0.9605, charH: 0.9236 },
+        'chaein-sk-flurry': { cx: 0.5000, footY: 1.0000, charH: 0.7821 }, 'chaein-sk-waltz': { cx: 0.4953, footY: 0.9613, charH: 0.9051 },
+        'chaein-sk-break': { cx: 0.4969, footY: 0.9631, charH: 0.7460 }, 'chaein-sk-light': { cx: 0.5234, footY: 0.8278, charH: 0.8278 }
+      };
+      // [v32] CHAR_IMAGES fb-* 스프라이트 실측 세로 알파 범위 [top, bot] (α≥64, 0..1) — PIL 실측
+      //       보이는 키 = (bot-top)*h · 하단 투명 여백 = (1-bot)*h · 컷씬 발끝 보정 = 1-bot
+      const CHAR_ALPHA_Y = {
+        'fb-hero-skill': [0.1389, 0.9333], 'fb-statue-skill': [0.0370, 0.9741], 'fb-igris-skill': [0.0111, 0.9833],
+        'fb-baruka-skill': [0.0296, 0.9704], 'fb-baran-skill': [0.0481, 0.9704], 'fb-kargalgan-skill': [0.1296, 0.8611],
+        'fb-beru-skill': [0.0778, 0.9556], 'fb-hero-idle': [0.0519, 0.9759], 'fb-hero-atk': [0.1759, 0.8704],
+        'fb-hero-dodge': [0.2093, 0.9074], 'fb-hero-hit': [0.0852, 0.9759], 'fb-statue-idle': [0.0370, 0.9741],
+        'fb-statue-atk': [0.0648, 0.9667], 'fb-statue-hit': [0.0574, 0.9741], 'fb-igris-idle': [0.0093, 0.9833],
+        'fb-igris-atk': [0.0111, 0.9833], 'fb-igris-hit': [0.1500, 0.9833], 'fb-baruka-idle': [0.0463, 0.9704],
+        'fb-baruka-atk': [0.2630, 0.9704], 'fb-baruka-hit': [0.1444, 0.9704], 'fb-baran-idle': [0.0481, 0.9722],
+        'fb-baran-atk': [0.0815, 0.9704], 'fb-baran-hit': [0.1167, 0.9722], 'fb-kargalgan-idle': [0.0037, 0.9852],
+        'fb-kargalgan-atk': [0.0407, 0.9204], 'fb-kargalgan-hit': [0.0389, 0.9574], 'fb-beru-idle': [0.0815, 0.9537],
+        'fb-beru-atk': [0.0815, 0.9556], 'fb-beru-hit': [0.0704, 0.9537], 'fb-kasaka-skill': [0.0083, 0.9917],
+        'fb-kasaka-idle': [0.0097, 0.9917], 'fb-kasaka-atk': [0.0111, 0.9889], 'fb-kasaka-hit': [0.0097, 0.9903],
+        'fb-hwang-skill': [0.0083, 0.9903], 'fb-hwang-idle': [0.0083, 0.9917], 'fb-hwang-atk': [0.0097, 0.9889],
+        'fb-hwang-hit': [0.0097, 0.9903], 'fb-sillad-skill': [0.0181, 0.9917], 'fb-sillad-idle': [0.0083, 0.9917],
+        'fb-sillad-atk': [0.0292, 0.9903], 'fb-sillad-hit': [0.0097, 0.9903], 'fb-rakan-skill': [0.0222, 0.9917],
+        'fb-rakan-idle': [0.0097, 0.9917], 'fb-rakan-atk': [0.0097, 0.9917], 'fb-rakan-hit': [0.0097, 0.9903],
+        'fb-hero-block-0': [0.1347, 0.9903], 'fb-hero-block-1': [0.0681, 0.9903], 'fb-hero-block-2': [0.0097, 0.9903],
+        'fb-hero-block-3': [0.0403, 0.9903], 'fb-hero-block-4': [0.0556, 0.9903], 'fb-hero-dodge-0': [0.0375, 0.9903],
+        'fb-hero-dodge-1': [0.0458, 0.9903], 'fb-hero-dodge-2': [0.3111, 0.9903], 'fb-hero-dodge-3': [0.1597, 0.9903],
+        'fb-hero-dodge-4': [0.0569, 0.9903], 'fb-chaein-idle': [0.0083, 0.9917], 'fb-chaein-atk': [0.0142, 0.9858],
+        'fb-chaein-hit': [0.0083, 0.9917], 'fb-chaein-dodge': [0.0104, 0.9896], 'fb-chaein-skill': [0.0073, 0.9927],
+        'fb-chaein-block-0': [0.1750, 0.9917], 'fb-chaein-block-1': [0.0458, 0.9917], 'fb-chaein-block-2': [0.0281, 0.9917],
+        'fb-chaein-block-3': [0.0083, 0.9917], 'fb-chaein-block-4': [0.0083, 0.9917], 'fb-chaein-dodge-0': [0.1385, 0.9917],
+        'fb-chaein-dodge-1': [0.2417, 0.9917], 'fb-chaein-dodge-2': [0.4417, 0.9917], 'fb-chaein-dodge-3': [0.3979, 0.9917],
+        'fb-chaein-dodge-4': [0.0083, 0.9917], 'fb-hero-atk-0': [0.1014, 0.9847], 'fb-hero-atk-1': [0.1792, 0.9847],
+        'fb-hero-atk-2': [0.2236, 0.9847], 'fb-hero-atk-3': [0.0167, 0.9861], 'fb-chaein-atk-0': [0.1250, 0.9885],
+        'fb-chaein-atk-1': [0.2240, 0.9896], 'fb-chaein-atk-2': [0.1042, 0.9885], 'fb-chaein-atk-3': [0.0104, 0.9896]
+      };
+
       let actionVideoTimeout = null;
       let actionVideoDeadline = 0;
       let actionVideoOnDone = null;
       let actionVideoToken = 0;
       let actionVideoPlaying = false;
+      // [v32] 스킬 영상(#actionVideo) 크기·시작 위치 매칭 상태
+      let lastHeroDraw = null, lastBossDraw = null;   // render() 가 매 프레임 기록: 마지막으로 그린 { key, cx, footY, h, visH }
+      let actionVideoAlign = null;                    // 재생 중 계산된 { key, isHero, scale, tx, ty, tx1, ty1, ... }
+      let actionVideoAlignTimer = null;
+      const VIDEO_ALIGN_SETTLE_MS = 60;               // 열림(140ms) 시작 직후 — 정확한 전투 위치에서 중심 쪽으로 40% 부드럽게
+      const VIDEO_ALIGN_TRANSITION = 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)';
 
       // ===== [웹툰 컷인] 스킬 영상 = 중앙 가로 띠(#cutinFrame) + 종료 130ms 플래시(#cutinFlash) =====
       const cutinFrame = document.getElementById('cutinFrame');
@@ -2603,6 +2691,82 @@
         return Object.prototype.hasOwnProperty.call(ACTION_VIDEOS, key);
       }
 
+      // ===== [v32] 스킬 영상 크기·위치 매칭 =====
+      // CHAR_ALPHA_Y[key] = [top, bot] (스프라이트 α≥64 세로 범위) → 보이는 키·하단 투명 여백
+      function charAlphaY(key) { return (key && CHAR_ALPHA_Y[key]) ? CHAR_ALPHA_Y[key] : null; }
+      function charVisibleH(key, h) { const a = charAlphaY(key); return a ? h * Math.max(0.05, a[1] - a[0]) : h; }
+      function charAlphaInsetBot(key, h) { const a = charAlphaY(key); return a ? (1 - a[1]) * h : 0; }
+      // [v32] 스킬 시전 스프라이트(fb-*-skill)만: 하단 투명 여백만큼 그리기 기준선을 내려 보이는 발끝을 지면에 고정
+      function charSkillFootPad(key, h) { return (key && /-skill$/.test(key)) ? charAlphaInsetBot(key, h) : 0; }
+
+      // [v32] 영상 종료·중단 시 #actionVideo 의 transform·transition 정렬 상태를 깨끗이 초기화
+      function resetVideoAlign() {
+        if (actionVideoAlignTimer !== null) { clearTimeout(actionVideoAlignTimer); actionVideoAlignTimer = null; }
+        actionVideoAlign = null;
+        if (actionVideo) {
+          actionVideo.style.transition = '';
+          actionVideo.style.transform = '';
+        }
+      }
+      // [v32] 현재 캔버스에 그려진 캐릭터(주인공/보스)의 화면 좌표(cx, footY)·보이는 키(visH)와
+      //       영상 첫 프레임 실측 앵커(VIDEO_CHAR_ANCHOR)로 #actionVideo 의 scale·translate 를 계산한다.
+      //       - 기본 박스: #stagePanel 안 contain(640:1138 · 96%) 중앙 정렬
+      //       - scale = clamp(visH / (renderedH * anchor.charH), 0.55, 2.2)
+      //       - 시작(t=0): 영상 속 캐릭터 (cx, footY) == 전투 화면 캐릭터 (canvasCx, canvasFootY)
+      //       - 이후 650ms 동안 중심 쪽으로 40%만 부드럽게 수렴(절대 이탈 방지)
+      function computeVideoAlign(key) {
+        const anchor = VIDEO_CHAR_ANCHOR[key];
+        if (!anchor) return null;
+        const isHeroCut = String(key).indexOf('hero') === 0 || String(key).indexOf('chaein') === 0;
+        const draw = isHeroCut ? lastHeroDraw : lastBossDraw;
+        const land = cw > ch * 1.15;
+        let cx, footY, visH;
+        if (draw && draw.cx != null) {
+          cx = draw.cx; footY = draw.footY; visH = draw.visH;
+        } else {
+          const hh = isHeroCut ? Math.min(ch * 1.02, cw * 0.78) : Math.min(ch * (stage.bossScale * 1.08), cw * 1.28);
+          cx = cw * (isHeroCut ? (land ? 0.26 : 0.24) : (land ? 0.73 : ((stage.id === 'sillad' || stage.id === 'rakan') ? 0.62 : 0.76)));
+          footY = ch * 1.02; visH = hh * 0.90;
+        }
+        // 영상 박스(contain) — #actionVideo: left 50% top 50%, max 96%, aspect 640/1138
+        const avAspect = 640 / 1138;
+        const rw = Math.min(cw * 0.96, ch * 0.96 * avAspect);
+        const rh = rw / avAspect;
+        const scale = Math.max(0.55, Math.min(2.2, visH / Math.max(1, rh * anchor.charH)));
+        // 안전 클램프: 캐릭터 중심·발끝이 전투화면을 벗어나지 않도록
+        const safeCx = Math.max(cw * 0.06, Math.min(cw * 0.94, cx));
+        const safeFootY = Math.max(ch * 0.25, Math.min(ch * 1.02, footY));
+        const ox = (anchor.cx - 0.5) * rw * scale;     // 영상 중심 → 영상 속 캐릭터 중심
+        const oy = (anchor.footY - 0.5) * rh * scale;  // 영상 중심 → 영상 속 캐릭터 발끝
+        const tx = safeCx - cw / 2 - ox;
+        const ty = safeFootY - ch / 2 - oy;
+        // 정착(settle): 중심 쪽으로 40%만 이동 (발끝 기준선은 화면 아래쪽 유지)
+        const settleX = safeCx + (cw / 2 - safeCx) * 0.40;
+        const settleY = safeFootY + (ch * 0.86 - safeFootY) * 0.40;
+        const tx1 = settleX - cw / 2 - ox;
+        const ty1 = settleY - ch / 2 - oy;
+        return { key, isHero: isHeroCut, anchor, scale, tx, ty, tx1, ty1, rw, rh, cx: safeCx, footY: safeFootY, visH };
+      }
+      function videoAlignTransform(tx, ty, scale) {
+        return 'translate(-50%, -50%) translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
+      }
+      function applyVideoAlign(key) {
+        resetVideoAlign();
+        const al = computeVideoAlign(key);
+        if (!al || !actionVideo) return;
+        actionVideoAlign = al;
+        actionVideo.style.transition = 'none';
+        actionVideo.style.transform = videoAlignTransform(al.tx, al.ty, al.scale);
+        try { void actionVideo.offsetWidth; } catch (_) {}   // 시작 자세 확정 → 아래 settle 부터 transition
+        const token = actionVideoToken;
+        actionVideoAlignTimer = setTimeout(() => {
+          actionVideoAlignTimer = null;
+          if (token !== actionVideoToken || !actionVideoPlaying || !actionVideoAlign) return;
+          actionVideo.style.transition = VIDEO_ALIGN_TRANSITION;
+          actionVideo.style.transform = videoAlignTransform(actionVideoAlign.tx1, actionVideoAlign.ty1, actionVideoAlign.scale);
+        }, VIDEO_ALIGN_SETTLE_MS);
+      }
+
       // 재생 중인 액션 영상을 즉시 닫고 캔버스를 원래대로 되돌린다 (홈/스테이지 전환/새 스킬 시작 등)
       function stopActionVideo() {
         actionVideoPlaying = false;
@@ -2610,6 +2774,7 @@
         actionVideoOnDone = null;
         actionVideoToken++;
         resetCutinBanner();                          // [웹툰 컷인] 중단·홈·재시작·승패 시 띠·플래시 클래스 정리
+        resetVideoAlign();                           // [v32] 영상 정렬 transform·transition 초기화
         if (!actionVideo) return;
         actionVideo.onended = null;
         actionVideo.onerror = null;
@@ -2637,6 +2802,7 @@
           canvas.classList.remove('action-video-dim');
           try { actionVideo.pause(); } catch (_) {}
           actionVideoOnDone = null;
+          resetVideoAlign();                         // [v32] 영상 종료·오류·타임아웃 시 transform·transition 초기화
           closeCutinBanner(isHeroCut);               // [웹툰 컷인] 닫힘(110ms) + 플래시(130ms) → 콜백(피격/버튼)
           const cb = (failed && typeof onFail === 'function') ? onFail : onDone;
           if (typeof cb === 'function') { try { cb(); } catch (_) {} }
@@ -2651,6 +2817,7 @@
         canvas.classList.add('action-video-dim');
         openCutinBanner(isHeroCut);                  // [웹툰 컷인] 중앙 가로 띠 열림 scaleY(0.08)→1 140ms
         actionVideoPlaying = true;
+        applyVideoAlign(key);                        // [v32] 전투 화면 캐릭터 크기·시작 위치에 영상 자동 매칭
         actionVideoDeadline = performance.now() + ACTION_VIDEO_MAX_MS;
         actionVideoTimeout = setTimeout(() => finish(false), ACTION_VIDEO_MAX_MS);
         try {
@@ -2909,6 +3076,13 @@
         const bKey = 'fb-' + stage.id + '-' + (bossPose === 'skill' ? 'skill' : bossPose === 'atk' ? 'atk' : bossPose === 'hit' ? 'hit' : 'idle');   // [가드 v2] 막기·회피 중에도 fb-{boss}-atk 로 바뀌지 않고 idle 제자리
         const bossX = bossBaseX + bTf.ox + (gSync ? gSync.bossOx + gSync.bossShakeX : 0);
         const bossY = gy + Math.sin(tAnim * 2.5) * 4 * cutsceneCalm + bTf.oy + (gSync ? gSync.bossShakeY : 0);
+        // [v32] 스킬 시전 스프라이트(fb-*-skill)는 하단 투명 여백이 커서(성진우 6.7%·카르갈간 13.9% 등) 캐릭터가 위로 떠 보인다
+        //       → 투명 여백만큼 그리기 기준선을 아래로 내려 "보이는 발끝"을 항상 지면(heroY/bossY)에 고정한다.
+        const heroDrawY = heroY + charSkillFootPad(heroImgKey, heroH);
+        const bossDrawY = bossY + charSkillFootPad(bKey, bossH);
+        // [v32] 스킬 영상(#actionVideo) 크기·시작 위치 매칭용 — 이번 프레임에 실제로 그린 좌표·보이는 키
+        lastHeroDraw = { key: heroImgKey, cx: heroX, footY: heroDrawY - charAlphaInsetBot(heroImgKey, heroH), h: heroH, visH: charVisibleH(heroImgKey, heroH) };
+        lastBossDraw = { key: bKey, cx: bossX, footY: bossDrawY - charAlphaInsetBot(bKey, bossH), h: bossH, visH: charVisibleH(bKey, bossH) };
         if (heroGuardAnim) tickHeroGuardEvents(heroBaseX, gy + Math.sin(tAnim * 3.4) * 4, heroH, heroX, heroY);
         // [일반 공격 4단계] 타격 정점(진행률 0.42) 단발 이벤트 — 0.04s 히트스톱 · 스파크
         if (!paused) {
@@ -2919,23 +3093,23 @@
         // 대시/회피 중 잔상(애프터이미지) 스폰! ([일반 공격 4단계] atk_quick 은 반투명 잔상 2겹 alpha 0.28·0.14)
         if (!paused) {
           if (hTf.ghost && heroMot.type === 'atk_quick') {
-            spawnBasicAtkGhosts(heroMot, heroImgKey, heroX, heroY, heroH, hTf);
+            spawnBasicAtkGhosts(heroMot, heroImgKey, heroX, heroDrawY, heroH, hTf);
             ghostAccumHero = 0;
           } else if (hTf.ghost) {
             ghostAccumHero += effDt;
             if (ghostAccumHero >= 0.032) {
               ghostAccumHero = 0;
-              afterimages.push({ key: heroImgKey, x: heroX, y: heroY, h: heroH, rot: hTf.rot, sx: hTf.sx, sy: hTf.sy, alpha: 0.46, life: 0.26, maxLife: 0.26, color: heroMot.color });
+              afterimages.push({ key: heroImgKey, x: heroX, y: heroDrawY, h: heroH, rot: hTf.rot, sx: hTf.sx, sy: hTf.sy, alpha: 0.46, life: 0.26, maxLife: 0.26, color: heroMot.color });
             }
           } else ghostAccumHero = 0;
           if (bTf.ghost && bossMot.type === 'atk_quick') {
-            spawnBasicAtkGhosts(bossMot, bKey, bossX, bossY, bossH, bTf);
+            spawnBasicAtkGhosts(bossMot, bKey, bossX, bossDrawY, bossH, bTf);
             ghostAccumBoss = 0;
           } else if (bTf.ghost) {
             ghostAccumBoss += effDt;
             if (ghostAccumBoss >= 0.036) {
               ghostAccumBoss = 0;
-              afterimages.push({ key: bKey, x: bossX, y: bossY, h: bossH, rot: bTf.rot, sx: bTf.sx, sy: bTf.sy, alpha: 0.42, life: 0.28, maxLife: 0.28, color: bossMot.color });
+              afterimages.push({ key: bKey, x: bossX, y: bossDrawY, h: bossH, rot: bTf.rot, sx: bTf.sx, sy: bTf.sy, alpha: 0.42, life: 0.28, maxLife: 0.28, color: bossMot.color });
             }
           } else ghostAccumBoss = 0;
         }
@@ -2960,11 +3134,11 @@
         // 공격 중인 캐릭터를 앞 레이어에 그리기! ([가드 v2] 막기·회피 5프레임 동안에도 성진우를 앞 레이어에 — X가드·충돌 스파크가 보스 몸에 가리지 않게)
         const heroFront = (heroMot.type === 'skill_atk' || heroMot.type === 'atk_quick' || !!heroGuardAnim);
         if (heroFront) {
-          drawFullBody(ensureImg(bKey), bossX, bossY, bossH, bossPose === 'hit', bTf);
-          drawFullBody(ensureImg(heroImgKey), heroX, heroY, heroH, heroPose === 'hit', hTf);
+          drawFullBody(ensureImg(bKey), bossX, bossDrawY, bossH, bossPose === 'hit', bTf);
+          drawFullBody(ensureImg(heroImgKey), heroX, heroDrawY, heroH, heroPose === 'hit', hTf);
         } else {
-          drawFullBody(ensureImg(heroImgKey), heroX, heroY, heroH, heroPose === 'hit', hTf);
-          drawFullBody(ensureImg(bKey), bossX, bossY, bossH, bossPose === 'hit', bTf);
+          drawFullBody(ensureImg(heroImgKey), heroX, heroDrawY, heroH, heroPose === 'hit', hTf);
+          drawFullBody(ensureImg(bKey), bossX, bossDrawY, bossH, bossPose === 'hit', bTf);
         }
         // [가드 v2] 회피 정점의 빈자리 잔상 — 보스 헛스윙이 지나가는 원래 자리에 흐리게 1개 (정점 +150ms ~ +490ms 페이드)
         if (guardGhost) {
