@@ -2575,6 +2575,67 @@
         'fb-chaein-atk-1': [0.2240, 0.9896], 'fb-chaein-atk-2': [0.1042, 0.9885], 'fb-chaein-atk-3': [0.0104, 0.9896]
       };
 
+      // [v34] 보스 스킬 영상 실시간 크기 보정 트랙 — 영상 속 전경 캐릭터 실측 (0.3s 간격 · 11샘플 = 0.0~3.0s)
+      //        charH = 보이는 키 · cx = 중심X · footY = 발끝Y (영상 정규화 [0..1]) · measure_boss_tracks_v34.py 생성
+      //        이펙트가 화면을 덮은 프레임은 이웃 보간 · median(3)+이동평균(0.25/0.5/0.25) · charH 0.28~0.95 클램프
+      //        공용 폴백 *-skill 6개는 배경이 화면 전체라 v32 안전 기본값 상수
+      const VIDEO_BOSS_TRACK = {
+        'statue-skill': { step: 0.3, charH: [0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9], cx: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96] },
+        'igris-skill': { step: 0.3, charH: [0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9], cx: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96] },
+        'baruka-skill': { step: 0.3, charH: [0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9], cx: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96] },
+        'baran-skill': { step: 0.3, charH: [0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9], cx: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96] },
+        'kargalgan-skill': { step: 0.3, charH: [0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9], cx: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96] },
+        'beru-skill': { step: 0.3, charH: [0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9], cx: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96,0.96] },
+        'baran-sk-0': { step: 0.3, charH: [0.64,0.669,0.727,0.785,0.815,0.823,0.823,0.823,0.823,0.823,0.823], cx: [0.445,0.457,0.478,0.498,0.513,0.519,0.519,0.519,0.519,0.519,0.519], footY: [0.83,0.833,0.837,0.843,0.848,0.851,0.851,0.851,0.851,0.851,0.851] },
+        'baran-sk-1': { step: 0.3, charH: [0.639,0.669,0.693,0.715,0.749,0.776,0.783,0.782,0.781,0.78,0.777], cx: [0.446,0.471,0.499,0.524,0.525,0.508,0.5,0.5,0.5,0.5,0.5], footY: [0.829,0.829,0.83,0.83,0.833,0.839,0.849,0.866,0.886,0.908,0.931] },
+        'baran-sk-2': { step: 0.3, charH: [0.63,0.645,0.689,0.742,0.773,0.781,0.781,0.781,0.781,0.781,0.781], cx: [0.443,0.462,0.489,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.829,0.844,0.877,0.9,0.906,0.908,0.908,0.908,0.908,0.908,0.908] },
+        'baran-sk-3': { step: 0.3, charH: [0.629,0.631,0.637,0.653,0.675,0.697,0.72,0.743,0.766,0.788,0.811], cx: [0.443,0.443,0.448,0.458,0.466,0.472,0.478,0.483,0.489,0.494,0.5], footY: [0.829,0.829,0.835,0.849,0.858,0.862,0.866,0.87,0.874,0.877,0.881] },
+        'baran-sk-4': { step: 0.3, charH: [0.64,0.647,0.66,0.669,0.716,0.799,0.839,0.839,0.839,0.839,0.839], cx: [0.445,0.438,0.424,0.436,0.476,0.498,0.5,0.5,0.5,0.5,0.5], footY: [0.83,0.83,0.829,0.828,0.839,0.864,0.877,0.877,0.877,0.877,0.877] },
+        'kargalgan-sk-0': { step: 0.3, charH: [0.613,0.643,0.649,0.636,0.616,0.595,0.585,0.602,0.638,0.593,0.473], cx: [0.5,0.48,0.467,0.466,0.478,0.494,0.5,0.5,0.5,0.547,0.688], footY: [0.803,0.803,0.803,0.803,0.8,0.794,0.789,0.797,0.818,0.817,0.785] },
+        'kargalgan-sk-1': { step: 0.3, charH: [0.614,0.601,0.624,0.73,0.85,0.909,0.895,0.885,0.885,0.89,0.893], cx: [0.501,0.504,0.502,0.496,0.492,0.492,0.493,0.495,0.494,0.492,0.491], footY: [0.804,0.804,0.804,0.831,0.886,0.909,0.895,0.885,0.885,0.89,0.893] },
+        'kargalgan-sk-2': { step: 0.3, charH: [0.83,0.796,0.772,0.754,0.737,0.712,0.683,0.67,0.669,0.664,0.656], cx: [0.523,0.516,0.512,0.508,0.504,0.501,0.5,0.5,0.5,0.5,0.5], footY: [0.909,0.883,0.874,0.874,0.874,0.869,0.86,0.854,0.853,0.853,0.853] },
+        'kargalgan-sk-3': { step: 0.3, charH: [0.793,0.825,0.843,0.854,0.858,0.858,0.858,0.858,0.858,0.858,0.858], cx: [0.523,0.521,0.517,0.513,0.512,0.512,0.512,0.512,0.512,0.512,0.512], footY: [0.874,0.902,0.919,0.929,0.934,0.934,0.934,0.934,0.934,0.934,0.934] },
+        'kargalgan-sk-4': { step: 0.3, charH: [0.612,0.617,0.621,0.617,0.608,0.614,0.637,0.652,0.658,0.674,0.699], cx: [0.502,0.495,0.483,0.483,0.494,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.803,0.803,0.803,0.801,0.794,0.788,0.788,0.792,0.797,0.802,0.807] },
+        'beru-sk-0': { step: 0.3, charH: [0.613,0.613,0.613,0.617,0.626,0.634,0.638,0.626,0.56,0.462,0.416], cx: [0.503,0.504,0.503,0.501,0.5,0.5,0.5,0.5,0.486,0.414,0.27], footY: [0.812,0.812,0.812,0.817,0.828,0.826,0.813,0.802,0.793,0.784,0.782] },
+        'beru-sk-1': { step: 0.3, charH: [0.604,0.6,0.591,0.587,0.587,0.568,0.529,0.599,0.719,0.839,0.761], cx: [0.519,0.519,0.517,0.512,0.504,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.811,0.811,0.81,0.812,0.816,0.805,0.78,0.82,0.926,0.959,0.9] },
+        'beru-sk-2': { step: 0.3, charH: [0.603,0.582,0.539,0.533,0.571,0.603,0.619,0.634,0.649,0.654,0.65], cx: [0.519,0.516,0.514,0.511,0.508,0.503,0.5,0.502,0.507,0.507,0.499], footY: [0.811,0.81,0.808,0.808,0.815,0.824,0.825,0.82,0.817,0.817,0.817] },
+        'beru-sk-3': { step: 0.3, charH: [0.613,0.61,0.613,0.621,0.629,0.638,0.646,0.646,0.639,0.636,0.638], cx: [0.505,0.504,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.812,0.812,0.814,0.819,0.83,0.848,0.857,0.856,0.855,0.855,0.855] },
+        'beru-sk-4': { step: 0.3, charH: [0.613,0.613,0.616,0.626,0.643,0.659,0.687,0.716,0.721,0.709,0.703], cx: [0.505,0.521,0.551,0.571,0.566,0.537,0.509,0.499,0.497,0.497,0.5], footY: [0.812,0.812,0.812,0.812,0.81,0.808,0.813,0.824,0.829,0.826,0.821] },
+        'statue-sk-0': { step: 0.3, charH: [0.666,0.667,0.672,0.687,0.708,0.725,0.737,0.748,0.734,0.694,0.669], cx: [0.504,0.502,0.495,0.485,0.481,0.482,0.483,0.484,0.486,0.486,0.484], footY: [0.837,0.837,0.838,0.842,0.846,0.853,0.863,0.867,0.862,0.849,0.837] },
+        'statue-sk-1': { step: 0.3, charH: [0.667,0.669,0.671,0.672,0.672,0.679,0.695,0.711,0.718,0.719,0.721], cx: [0.503,0.501,0.498,0.504,0.52,0.525,0.514,0.504,0.5,0.5,0.5], footY: [0.837,0.837,0.837,0.837,0.84,0.852,0.87,0.887,0.894,0.897,0.899] },
+        'statue-sk-2': { step: 0.3, charH: [0.667,0.67,0.708,0.785,0.828,0.832,0.832,0.832,0.832,0.832,0.832], cx: [0.504,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.837,0.837,0.836,0.835,0.833,0.832,0.832,0.832,0.832,0.832,0.832] },
+        'statue-sk-3': { step: 0.3, charH: [0.667,0.668,0.668,0.673,0.681,0.685,0.686,0.686,0.686,0.686,0.686], cx: [0.504,0.482,0.457,0.436,0.446,0.482,0.5,0.5,0.5,0.5,0.5], footY: [0.837,0.837,0.837,0.838,0.844,0.849,0.851,0.851,0.851,0.851,0.851] },
+        'statue-sk-4': { step: 0.3, charH: [0.666,0.698,0.744,0.802,0.846,0.859,0.859,0.859,0.859,0.859,0.859], cx: [0.503,0.507,0.511,0.507,0.498,0.493,0.493,0.493,0.493,0.493,0.493], footY: [0.837,0.858,0.891,0.935,0.971,0.982,0.982,0.982,0.982,0.982,0.982] },
+        'igris-sk-0': { step: 0.3, charH: [0.688,0.692,0.709,0.743,0.77,0.788,0.808,0.828,0.843,0.807,0.687], cx: [0.506,0.527,0.57,0.568,0.523,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.845,0.845,0.848,0.876,0.923,0.945,0.942,0.939,0.935,0.915,0.863] },
+        'igris-sk-1': { step: 0.3, charH: [0.691,0.674,0.677,0.695,0.705,0.703,0.714,0.735,0.74,0.693,0.573], cx: [0.506,0.505,0.502,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.845,0.859,0.866,0.865,0.863,0.862,0.864,0.869,0.873,0.873,0.866] },
+        'igris-sk-2': { step: 0.3, charH: [0.68,0.691,0.694,0.69,0.689,0.687,0.683,0.681,0.676,0.651,0.597], cx: [0.507,0.531,0.529,0.51,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.845,0.845,0.845,0.844,0.844,0.844,0.838,0.821,0.801,0.788,0.782] },
+        'igris-sk-3': { step: 0.3, charH: [0.686,0.703,0.762,0.869,0.93,0.935,0.935,0.935,0.935,0.935,0.935], cx: [0.498,0.499,0.5,0.509,0.526,0.535,0.535,0.535,0.535,0.535,0.535], footY: [0.845,0.87,0.888,0.911,0.93,0.935,0.935,0.935,0.935,0.935,0.935] },
+        'igris-sk-4': { step: 0.3, charH: [0.689,0.677,0.653,0.641,0.641,0.641,0.641,0.641,0.641,0.641,0.641], cx: [0.498,0.499,0.528,0.584,0.613,0.613,0.613,0.613,0.613,0.613,0.613], footY: [0.845,0.82,0.762,0.723,0.716,0.716,0.716,0.716,0.716,0.716,0.716] },
+        'baruka-sk-0': { step: 0.3, charH: [0.883,0.887,0.879,0.85,0.816,0.797,0.791,0.774,0.743,0.731,0.74], cx: [0.504,0.497,0.488,0.488,0.496,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.941,0.941,0.941,0.94,0.933,0.923,0.919,0.918,0.916,0.916,0.916] },
+        'baruka-sk-1': { step: 0.3, charH: [0.859,0.814,0.768,0.723,0.689,0.677,0.677,0.676,0.682,0.698,0.716], cx: [0.504,0.503,0.502,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.94,0.94,0.941,0.941,0.94,0.939,0.937,0.935,0.933,0.932,0.932] },
+        'baruka-sk-2': { step: 0.3, charH: [0.881,0.862,0.82,0.774,0.731,0.719,0.734,0.742,0.742,0.742,0.742], cx: [0.503,0.496,0.495,0.498,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.941,0.94,0.94,0.934,0.92,0.909,0.907,0.907,0.907,0.907,0.907] },
+        'baruka-sk-3': { step: 0.3, charH: [0.86,0.828,0.819,0.825,0.834,0.835,0.826,0.814,0.802,0.796,0.795], cx: [0.503,0.49,0.489,0.496,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.941,0.942,0.941,0.938,0.935,0.935,0.936,0.936,0.936,0.936,0.936] },
+        'baruka-sk-4': { step: 0.3, charH: [0.883,0.763,0.643,0.523,0.403,0.317,0.314,0.314,0.314,0.314,0.314], cx: [0.504,0.503,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.941,0.929,0.882,0.818,0.783,0.777,0.777,0.777,0.777,0.777,0.777] },
+        'kasaka-sk-0': { step: 0.3, charH: [0.554,0.595,0.644,0.629,0.557,0.537,0.582,0.623,0.605,0.541,0.508], cx: [0.501,0.506,0.51,0.511,0.508,0.503,0.5,0.514,0.541,0.554,0.55], footY: [0.83,0.833,0.842,0.851,0.854,0.853,0.853,0.852,0.815,0.747,0.714] },
+        'kasaka-sk-1': { step: 0.3, charH: [0.675,0.679,0.682,0.683,0.683,0.682,0.681,0.695,0.74,0.801,0.852], cx: [0.501,0.503,0.508,0.515,0.514,0.504,0.5,0.5,0.5,0.5,0.5], footY: [0.83,0.832,0.836,0.846,0.86,0.869,0.875,0.888,0.909,0.926,0.935] },
+        'kasaka-sk-2': { step: 0.3, charH: [0.446,0.464,0.502,0.543,0.559,0.565,0.578,0.584,0.569,0.538,0.523], cx: [0.502,0.502,0.503,0.503,0.502,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.828,0.828,0.827,0.827,0.829,0.855,0.917,0.969,0.961,0.915,0.893] },
+        'hwang-sk-0': { step: 0.3, charH: [0.551,0.564,0.595,0.629,0.641,0.641,0.641,0.641,0.641,0.641,0.641], cx: [0.498,0.502,0.512,0.524,0.53,0.53,0.53,0.53,0.53,0.53,0.53], footY: [0.841,0.847,0.861,0.878,0.884,0.884,0.884,0.884,0.884,0.884,0.884] },
+        'hwang-sk-1': { step: 0.3, charH: [0.711,0.719,0.733,0.694,0.601,0.551,0.548,0.548,0.548,0.548,0.548], cx: [0.49,0.492,0.495,0.509,0.532,0.556,0.578,0.588,0.588,0.588,0.588], footY: [0.84,0.86,0.9,0.893,0.836,0.802,0.798,0.798,0.798,0.798,0.798] },
+        'hwang-sk-2': { step: 0.3, charH: [0.71,0.746,0.812,0.828,0.782,0.74,0.728,0.728,0.728,0.728,0.728], cx: [0.49,0.501,0.52,0.539,0.534,0.511,0.5,0.5,0.5,0.5,0.5], footY: [0.84,0.846,0.858,0.843,0.79,0.742,0.728,0.728,0.728,0.728,0.728] },
+        'hwang-sk-3': { step: 0.3, charH: [0.715,0.658,0.631,0.665,0.743,0.782,0.782,0.782,0.782,0.782,0.782], cx: [0.491,0.498,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.84,0.892,0.925,0.933,0.932,0.931,0.931,0.931,0.931,0.931,0.931] },
+        'hwang-sk-4': { step: 0.3, charH: [0.552,0.553,0.561,0.583,0.605,0.613,0.615,0.682,0.802,0.865,0.865], cx: [0.499,0.517,0.517,0.505,0.498,0.498,0.498,0.496,0.493,0.491,0.491], footY: [0.842,0.841,0.841,0.842,0.842,0.841,0.841,0.851,0.869,0.879,0.879] },
+        'sillad-sk-0': { step: 0.3, charH: [0.585,0.639,0.679,0.708,0.729,0.743,0.749,0.758,0.776,0.768,0.717], cx: [0.502,0.506,0.508,0.502,0.488,0.482,0.484,0.484,0.484,0.486,0.49], footY: [0.959,0.959,0.959,0.958,0.958,0.958,0.958,0.958,0.958,0.959,0.961] },
+        'sillad-sk-1': { step: 0.3, charH: [0.791,0.791,0.785,0.768,0.746,0.73,0.752,0.808,0.836,0.836,0.836], cx: [0.501,0.497,0.489,0.487,0.49,0.495,0.499,0.5,0.5,0.5,0.5], footY: [0.958,0.958,0.958,0.96,0.963,0.964,0.963,0.958,0.955,0.955,0.955] },
+        'sillad-sk-2': { step: 0.3, charH: [0.7,0.7,0.7,0.705,0.747,0.813,0.844,0.844,0.844,0.844,0.844], cx: [0.494,0.492,0.491,0.493,0.498,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.958,0.958,0.958,0.958,0.957,0.956,0.956,0.956,0.956,0.956,0.956] },
+        'sillad-sk-3': { step: 0.3, charH: [0.585,0.598,0.623,0.643,0.663,0.691,0.718,0.745,0.766,0.766,0.747], cx: [0.503,0.512,0.537,0.559,0.562,0.55,0.533,0.517,0.504,0.5,0.5], footY: [0.959,0.959,0.958,0.958,0.957,0.955,0.954,0.953,0.955,0.959,0.961] },
+        'sillad-sk-4': { step: 0.3, charH: [0.7,0.699,0.696,0.695,0.695,0.695,0.695,0.695,0.695,0.695,0.695], cx: [0.495,0.509,0.537,0.551,0.551,0.551,0.551,0.551,0.551,0.551,0.551], footY: [0.958,0.96,0.965,0.968,0.968,0.968,0.968,0.968,0.968,0.968,0.968] },
+        'rakan-sk-0': { step: 0.3, charH: [0.64,0.638,0.674,0.752,0.801,0.814,0.833,0.852,0.848,0.772,0.652], cx: [0.498,0.504,0.504,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.958,0.957,0.956,0.955,0.957,0.965,0.976,0.988,0.997,0.999,0.995] },
+        'rakan-sk-1': { step: 0.3, charH: [0.686,0.684,0.683,0.677,0.668,0.666,0.675,0.716,0.775,0.8,0.8], cx: [0.517,0.514,0.519,0.53,0.527,0.509,0.5,0.5,0.5,0.5,0.5], footY: [0.957,0.957,0.954,0.949,0.947,0.946,0.947,0.952,0.962,0.967,0.967] },
+        'rakan-sk-2': { step: 0.3, charH: [0.691,0.692,0.698,0.71,0.73,0.748,0.755,0.758,0.755,0.743,0.736], cx: [0.502,0.502,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.958,0.958,0.956,0.951,0.946,0.944,0.942,0.942,0.942,0.942,0.942] },
+        'rakan-sk-3': { step: 0.3, charH: [0.691,0.694,0.702,0.754,0.844,0.887,0.887,0.887,0.887,0.887,0.887], cx: [0.501,0.503,0.515,0.533,0.545,0.547,0.547,0.547,0.547,0.547,0.547], footY: [0.958,0.958,0.961,0.967,0.973,0.975,0.975,0.975,0.975,0.975,0.975] },
+        'rakan-sk-4': { step: 0.3, charH: [0.64,0.651,0.692,0.722,0.715,0.704,0.677,0.643,0.633,0.633,0.633], cx: [0.499,0.5,0.501,0.501,0.5,0.5,0.5,0.5,0.5,0.5,0.5], footY: [0.958,0.958,0.959,0.96,0.954,0.937,0.907,0.878,0.866,0.866,0.866] }
+      };
+
       let actionVideoTimeout = null;
       let actionVideoDeadline = 0;
       let actionVideoOnDone = null;
@@ -2584,8 +2645,17 @@
       let lastHeroDraw = null, lastBossDraw = null;   // render() 가 매 프레임 기록: 마지막으로 그린 { key, cx, footY, h, visH }
       let actionVideoAlign = null;                    // 재생 중 계산된 { key, isHero, scale, tx, ty, tx1, ty1, ... }
       let actionVideoAlignTimer = null;
+      // [v34] 보스 스킬 영상 실시간 크기 보정 rAF 상태
+      let actionVideoTrackRaf = null;
+      let actionVideoTrackStartAt = 0;
+      let actionVideoLastScale = 0, actionVideoLastTx = 0, actionVideoLastTy = 0;
       const VIDEO_ALIGN_SETTLE_MS = 60;               // 열림(140ms) 시작 직후 — 정확한 전투 위치에서 중심 쪽으로 40% 부드럽게
+      const VIDEO_ALIGN_SETTLE_DUR = 650;             // [v34] settle 이동 650ms — rAF 안에서 해석적 easing
       const VIDEO_ALIGN_TRANSITION = 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)';
+      const VIDEO_BOSS_MAX_SCALE = 2.3;               // [v34] 실시간 보정 상한
+      const VIDEO_TRACK_EPS_SCALE = 0.008;            // [v34] DOM transform 갱신 최소 Δscale
+      const VIDEO_TRACK_EPS_PX = 1.5;                 // [v34] DOM transform 갱신 최소 Δpx
+      const VIDEO_HERO_FILL_MIN = 0.98, VIDEO_HERO_FILL_MAX = 1.35;   // [v34] 성진우·차해인 중앙 풀사이즈 fill 범위
 
       // ===== [웹툰 컷인] 스킬 영상 = 중앙 가로 띠(#cutinFrame) + 종료 130ms 플래시(#cutinFlash) =====
       const cutinFrame = document.getElementById('cutinFrame');
@@ -2705,62 +2775,135 @@
       function charSkillFootPad(key, h) { return (key && /-skill$/.test(key)) ? charAlphaInsetBot(key, h) : 0; }
 
       // [v32] 영상 종료·중단 시 #actionVideo 의 transform·transition 정렬 상태를 깨끗이 초기화
+      // [v34] 실시간 보정 rAF 루프도 반드시 취소
+      function cancelVideoTrackRaf() {
+        if (actionVideoTrackRaf !== null) {
+          try { cancelAnimationFrame(actionVideoTrackRaf); } catch (_) {}
+          actionVideoTrackRaf = null;
+        }
+      }
       function resetVideoAlign() {
         if (actionVideoAlignTimer !== null) { clearTimeout(actionVideoAlignTimer); actionVideoAlignTimer = null; }
+        cancelVideoTrackRaf();
         actionVideoAlign = null;
+        actionVideoLastScale = 0; actionVideoLastTx = 0; actionVideoLastTy = 0;
         if (actionVideo) {
           actionVideo.style.transition = '';
           actionVideo.style.transform = '';
         }
       }
-      // [v32] 현재 캔버스에 그려진 캐릭터(주인공/보스)의 화면 좌표(cx, footY)·보이는 키(visH)와
-      //       영상 첫 프레임 실측 앵커(VIDEO_CHAR_ANCHOR)로 #actionVideo 의 scale·translate 를 계산한다.
-      //       - 기본 박스: #stagePanel 안 contain(640:1138 · 96%) 중앙 정렬
-      //       - scale = clamp(visH / (renderedH * anchor.charH), 0.55, 2.2)
-      //       - 시작(t=0): 영상 속 캐릭터 (cx, footY) == 전투 화면 캐릭터 (canvasCx, canvasFootY)
-      //       - 이후 650ms 동안 중심 쪽으로 40%만 부드럽게 수렴(절대 이탈 방지)
+      // [v34] VIDEO_BOSS_TRACK[key] 를 재생 시각(초) 기준 선형 보간 (0.3s 샘플 · 범위 밖은 양끝 고정)
+      function sampleBossTrack(key, time) {
+        const tr = VIDEO_BOSS_TRACK[key];
+        if (!tr) return null;
+        const n = tr.charH.length;
+        let pos = (Number(time) || 0) / (tr.step || 0.3);
+        if (!(pos > 0)) pos = 0;
+        if (pos > n - 1) pos = n - 1;
+        const i = Math.floor(pos), f = pos - i, j = Math.min(n - 1, i + 1);
+        return {
+          charH: tr.charH[i] + (tr.charH[j] - tr.charH[i]) * f,
+          cx: tr.cx[i] + (tr.cx[j] - tr.cx[i]) * f,
+          footY: tr.footY[i] + (tr.footY[j] - tr.footY[i]) * f
+        };
+      }
+      // [v34] settle(열림 60ms 후 650ms 동안 중심 쪽 40% 이동) 진행률 0..1 — easeOutCubic(cubic-bezier(0.22,1,0.36,1) 근사)
+      function videoSettleProgress(elapsedMs) {
+        const t = (elapsedMs - VIDEO_ALIGN_SETTLE_MS) / VIDEO_ALIGN_SETTLE_DUR;
+        if (!(t > 0)) return 0;
+        if (t >= 1) return 1;
+        const u = 1 - t;
+        return 1 - u * u * u;
+      }
+      // [v34] 재생 시각 time(초)과 경과 elapsedMs 로 보스 영상의 실시간 scale·tx·ty 계산
+      //       - scale(t) = clamp(bossVisH / (rh * charH(t)), minScale, 2.3)
+      //       - 영상 속 캐릭터 (cx(t), footY(t)) 가 전투 화면의 보스 위치(px, py)에 오도록 tx·ty 계산
+      //       - 하단 안전 클램프: kargalgan-* 발끝 <= 0.94ch · 그 외 보스 <= 1.00ch
+      function bossVideoTrackState(al, time, elapsedMs) {
+        const sp = sampleBossTrack(al.key, time);
+        if (!sp) return null;
+        const charH = Math.max(0.28, Math.min(0.95, sp.charH));
+        const scale = Math.max(al.minScale, Math.min(VIDEO_BOSS_MAX_SCALE, al.visH / Math.max(1, al.rh * charH)));
+        const p = videoSettleProgress(elapsedMs);
+        const px = al.safeCx + (al.settleX - al.safeCx) * p;
+        let py = al.safeFootY0 + (al.settleY - al.safeFootY0) * p;
+        if (py > al.footLimitY) py = al.footLimitY;
+        const ox = (sp.cx - 0.5) * al.rw * scale;
+        const oy = (sp.footY - 0.5) * al.rh * scale;
+        const tx = px - cw / 2 - ox;
+        let ty = py - ch / 2 - oy;
+        const tyMax = al.footLimitY - ch / 2 - oy;    // [v34] 하단 안전 클램프
+        if (ty > tyMax) ty = tyMax;
+        return { scale: scale, tx: tx, ty: ty };
+      }
+      // [v34] rAF 콜백: actionVideo.currentTime 을 읽어 트랙 보간 → 직전 값 대비 Δscale > 0.008 또는 Δpx > 1.5 일 때만 transform 갱신
+      function stepBossVideoTrack() {
+        actionVideoTrackRaf = null;
+        const al = actionVideoAlign;
+        if (!actionVideoPlaying || !actionVideo || !al || al.isHero || !al.hasTrack) return;
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+        const st = bossVideoTrackState(al, actionVideo.currentTime, now - actionVideoTrackStartAt);
+        if (st) {
+          const ds = Math.abs(st.scale - actionVideoLastScale);
+          const dx = Math.abs(st.tx - actionVideoLastTx);
+          const dy = Math.abs(st.ty - actionVideoLastTy);
+          if (ds > VIDEO_TRACK_EPS_SCALE || dx > VIDEO_TRACK_EPS_PX || dy > VIDEO_TRACK_EPS_PX) {
+            actionVideoLastScale = st.scale; actionVideoLastTx = st.tx; actionVideoLastTy = st.ty;
+            actionVideo.style.transform = videoAlignTransform(st.tx, st.ty, st.scale);
+          }
+        }
+        actionVideoTrackRaf = requestAnimationFrame(stepBossVideoTrack);
+      }
+      // [v32] 현재 캔버스에 그려진 캐릭터의 화면 좌표(cx, footY)·보이는 키(visH)와 영상 실측 앵커로
+      //       #actionVideo 의 scale·translate 를 계산한다.
+      //       - [v34] 성진우·차해인(hero-*, chaein-*)은 #stagePanel 정중앙(0,0) 풀사이즈 고정(contain 98% 이상 fill · 1.35 상한)
+      //       - [v34] 보스는 VIDEO_BOSS_TRACK t=0 값으로 시작 자세 계산 → 재생 중 rAF 가 실시간 보정
       function computeVideoAlign(key) {
         const anchor = VIDEO_CHAR_ANCHOR[key];
         if (!anchor) return null;
         const isHeroCut = String(key).indexOf('hero') === 0 || String(key).indexOf('chaein') === 0;
-        const draw = isHeroCut ? lastHeroDraw : lastBossDraw;
-        const land = cw > ch * 1.15;
-        let cx, footY, visH;
-        if (draw && draw.cx != null) {
-          cx = draw.cx; footY = draw.footY; visH = draw.visH;
-        } else {
-          const hh = isHeroCut ? Math.min(ch * 1.02, cw * 0.78) : Math.min(ch * (stage.bossScale * 1.08), cw * 1.28);
-          cx = cw * (isHeroCut ? (land ? 0.26 : 0.24) : (land ? 0.73 : ((stage.id === 'sillad' || stage.id === 'rakan') ? 0.62 : 0.76)));
-          footY = ch * 1.02; visH = hh * 0.90;
-        }
-        // [v33] 캐릭터별 영상 배율 보정: 차해인은 계산 scale×1.28(하한 0.78) · 카르갈간은 축소 금지(하한 1.00)
-        const isChaeinCut = String(key).indexOf('chaein-') === 0;
-        const isKargalganCut = String(key).indexOf('kargalgan-') === 0;
         // 영상 박스(contain) — #actionVideo: left 50% top 50%, max 96%, aspect 640/1138
         const avAspect = 640 / 1138;
         const rw = Math.min(cw * 0.96, ch * 0.96 * avAspect);
         const rh = rw / avAspect;
-        let rawScale = visH / Math.max(1, rh * anchor.charH);
-        if (isChaeinCut) rawScale *= 1.28;                                   // [v33] 차해인 확대
-        const minScale = isChaeinCut ? 0.78 : (isKargalganCut ? 1.00 : 0.55); // [v33] 차해인 하한 0.78 · 카르갈간 하한 1.00
-        const scale = Math.max(minScale, Math.min(2.2, rawScale));
-        // 안전 클램프: 캐릭터 중심·발끝이 전투화면을 벗어나지 않도록
+        if (isHeroCut) {
+          // [v34] 성진우·차해인 스킬 영상: 캐릭터 추적 없이 #stagePanel 정중앙 풀사이즈
+          const fillRaw = Math.max(cw * 0.98 / rw, ch * 0.98 / rh);
+          const fillScale = Math.max(VIDEO_HERO_FILL_MIN, Math.min(VIDEO_HERO_FILL_MAX, fillRaw));
+          return { key, isHero: true, isHeroFull: true, hasTrack: false, anchor, scale: fillScale, tx: 0, ty: 0, tx1: 0, ty1: 0,
+                   rw, rh, cx: cw / 2, footY: ch / 2, visH: 0 };
+        }
+        const draw = lastBossDraw;
+        let cx, footY, visH;
+        if (draw && draw.cx != null) {
+          cx = draw.cx; footY = draw.footY; visH = draw.visH;
+        } else {
+          const hh = Math.min(ch * (stage.bossScale * 1.08), cw * 1.28);
+          cx = cw * ((cw > ch * 1.15) ? 0.73 : ((stage.id === 'sillad' || stage.id === 'rakan') ? 0.62 : 0.76));
+          footY = ch * 1.02; visH = hh * 0.90;
+        }
+        const isKargalganCut = String(key).indexOf('kargalgan-') === 0;
+        const minScale = isKargalganCut ? 1.00 : 0.55;                     // [v33] 카르갈간 하한 1.00 유지
+        const track = VIDEO_BOSS_TRACK[key];
+        const sp0 = track ? sampleBossTrack(key, 0) : anchor;
+        const scale0 = Math.max(minScale, Math.min(VIDEO_BOSS_MAX_SCALE, visH / Math.max(1, rh * sp0.charH)));
+        // 안전 클램프: 캐릭터 중심·발끝이 전투화면을 벗어나지 않도록 (발끝 상한 1.00ch · kargalgan 0.94ch)
         const safeCx = Math.max(cw * 0.06, Math.min(cw * 0.94, cx));
-        const safeFootY = Math.max(ch * 0.25, Math.min(ch * 1.02, footY));
-        // [v33] 카르갈간: 영상 속 발끝이 전투창 아래로 내려가지 않게 ty 상한 클램프 (<= min(canvasFootY, 0.94ch))
-        const footLimitY = isKargalganCut ? Math.min(safeFootY, ch * 0.94) : safeFootY;
-        const ox = (anchor.cx - 0.5) * rw * scale;     // 영상 중심 → 영상 속 캐릭터 중심
-        const oy = (anchor.footY - 0.5) * rh * scale;  // 영상 중심 → 영상 속 캐릭터 발끝
+        const safeFootY0 = Math.max(ch * 0.25, Math.min(ch * 1.02, footY));
+        const footLimitY = Math.min(safeFootY0, ch * (isKargalganCut ? 0.94 : 1.00));
+        const ox = (sp0.cx - 0.5) * rw * scale0;
+        const oy = (sp0.footY - 0.5) * rh * scale0;
         const tx = safeCx - cw / 2 - ox;
-        let ty = safeFootY - ch / 2 - oy;
-        if (isKargalganCut) ty = Math.min(ty, footLimitY - ch / 2 - oy);      // [v33] ty 상한 클램프
+        const ty = Math.min(safeFootY0, footLimitY) - ch / 2 - oy;
         // 정착(settle): 중심 쪽으로 40%만 이동 (발끝 기준선은 화면 아래쪽 유지)
         const settleX = safeCx + (cw / 2 - safeCx) * 0.40;
-        let settleY = safeFootY + (ch * 0.86 - safeFootY) * 0.40;
-        if (isKargalganCut) settleY = Math.min(settleY, ch * 0.92);            // [v33] settleTy 도 0.92ch 위로 제한
+        let settleY = safeFootY0 + (ch * 0.86 - safeFootY0) * 0.40;
+        if (isKargalganCut) settleY = Math.min(settleY, ch * 0.92);        // [v33] settleTy 도 0.92ch 위로 제한
+        settleY = Math.min(settleY, footLimitY);
         const tx1 = settleX - cw / 2 - ox;
         const ty1 = settleY - ch / 2 - oy;
-        return { key, isHero: isHeroCut, anchor, scale, tx, ty, tx1, ty1, rw, rh, cx: safeCx, footY: footLimitY, visH };
+        return { key, isHero: false, isHeroFull: false, hasTrack: !!track, anchor, scale: scale0, tx, ty, tx1, ty1, rw, rh,
+                 cx: safeCx, footY: footLimitY, visH, safeCx, safeFootY0, footLimitY, settleX, settleY, minScale, isKargalganCut };
       }
       function videoAlignTransform(tx, ty, scale) {
         return 'translate(-50%, -50%) translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
@@ -2772,7 +2915,17 @@
         actionVideoAlign = al;
         actionVideo.style.transition = 'none';
         actionVideo.style.transform = videoAlignTransform(al.tx, al.ty, al.scale);
-        try { void actionVideo.offsetWidth; } catch (_) {}   // 시작 자세 확정 → 아래 settle 부터 transition
+        // [v34] 성진우·차해인 중앙 풀사이즈: 고정(transition·rAF 없음) — 여기서 끝
+        if (al.isHeroFull) return;
+        try { void actionVideo.offsetWidth; } catch (_) {}   // 시작 자세 확정
+        // [v34] 보스: 재생 시각 기반 실시간 크기 보정 rAF 루프 시작
+        if (al.hasTrack) {
+          actionVideoTrackStartAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+          actionVideoLastScale = al.scale; actionVideoLastTx = al.tx; actionVideoLastTy = al.ty;
+          actionVideoTrackRaf = requestAnimationFrame(stepBossVideoTrack);
+          return;
+        }
+        // (트랙 없는 영상 폴백) 기존 CSS transition settle 유지
         const token = actionVideoToken;
         actionVideoAlignTimer = setTimeout(() => {
           actionVideoAlignTimer = null;
