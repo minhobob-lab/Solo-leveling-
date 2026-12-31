@@ -2963,6 +2963,77 @@
           }));
         });
       }
+      // ===== [v40] 스킬 영상 전체 blob 프리로더: 로딩 화면에서 끝까지 받아 videoPreloadURLs[key] 에 캐시 =====
+      const videoPreloadPromises = {};   // 진행 중인 키 공유(같은 키 중복 fetch 방지)
+      // 스킬 영상 1개를 끝까지 받아 blob → videoPreloadURLs[key] 에 캐시한다.
+      //  · 스트림 리더가 있으면 바이트 진행률(onBytes(loaded, total))을 알려 로딩바가 부드럽게 차오른다
+      //  · 타임아웃/오류/오프라인: abort 후 false 로 완료 → 전투는 절대 멈추지 않는다
+      function preloadVideoKeyFull(key, opts) {
+        if (videoPreloadURLs[key]) return Promise.resolve(true);
+        if (videoPreloadPromises[key]) return videoPreloadPromises[key];
+        const url = ACTION_VIDEOS[key];
+        if (!url || typeof fetch !== 'function') return Promise.resolve(false);
+        const timeoutMs = (opts && opts.timeoutMs) || STAGE_LOAD_PRELOAD_TIMEOUT_MS;
+        const onBytes = opts && opts.onBytes;
+        delete videoPreloadReleased[key];
+        videoPreloadPending[key] = true;
+        let p = null;
+        let settledNow = false;
+        p = new Promise((resolve) => {
+          let settled = false, ctrl = null, tid = null;
+          const done = (ok) => {
+            if (settled) return;
+            settled = true; settledNow = true;
+            if (tid !== null) { clearTimeout(tid); tid = null; }
+            delete videoPreloadPending[key];
+            if (videoPreloadPromises[key] === p) delete videoPreloadPromises[key];
+            delete videoPreloadReleased[key];
+            resolve(!!ok);
+          };
+          const storeBlob = (blob) => {
+            if (blob && blob.size && !videoPreloadReleased[key]) {
+              try { videoPreloadURLs[key] = URL.createObjectURL(blob); return true; } catch (_) {}
+            }
+            return false;
+          };
+          tid = setTimeout(() => {
+            try { if (ctrl && typeof ctrl.abort === 'function') ctrl.abort(); } catch (_) {}
+            done(false);
+          }, timeoutMs);
+          try {
+            const init = { cache: 'force-cache' };
+            if (typeof AbortController === 'function') { ctrl = new AbortController(); init.signal = ctrl.signal; }
+            fetch(url, init).then((r) => {
+              if (!r || !r.ok) return null;
+              const headers = r.headers;
+              const total = (headers && typeof headers.get === 'function') ? (parseInt(headers.get('content-length'), 10) || 0) : 0;
+              const reader = (r.body && typeof r.body.getReader === 'function' && typeof Blob === 'function') ? r.body.getReader() : null;
+              if (!reader) {
+                // 스트림 리더 미지원: 통째 blob 으로 받는다
+                return typeof r.blob === 'function' ? r.blob() : null;
+              }
+              const chunks = [];
+              let loaded = 0;
+              const pump = () => reader.read().then((res) => {
+                if (settled) { try { reader.cancel(); } catch (_) {} return null; }
+                if (res.done) {
+                  const type = (headers && typeof headers.get === 'function' && headers.get('content-type')) || 'video/mp4';
+                  return new Blob(chunks, { type: type });
+                }
+                if (res.value) {
+                  const len = res.value.byteLength || res.value.length || 0;
+                  chunks.push(res.value); loaded += len;
+                  if (onBytes) { try { onBytes(loaded, total); } catch (_) {} }
+                }
+                return pump();
+              });
+              return pump();
+            }).then((blob) => done(storeBlob(blob))).catch(() => done(false));
+          } catch (_) { done(false); }
+        });
+        if (!settledNow) videoPreloadPromises[key] = p;
+        return p;
+      }
       // [성능 최적화] 현재 영웅 + 현재 스테이지 보스만 프리로드 유지: 스테이지 전환 시 이전 보스 프리로드 blob 해제(메모리 누적 방지)
       function releaseVideoPreloadsKeep(keepKeys) {
         const keep = new Set(keepKeys || []);
@@ -4104,6 +4175,7 @@
       //   각 항목은 최대 타임아웃(이미지 2.5s · 영상 4.5s) 또는 error 시에도 완료 처리 → 절대 99%에서 멈추지 않음.
       const STAGE_LOAD_IMG_TIMEOUT_MS = 2500;
       const STAGE_LOAD_VIDEO_TIMEOUT_MS = 4500;
+      const STAGE_LOAD_PRELOAD_TIMEOUT_MS = 10000;   // [v40] 스킬 영상 전체 blob 프리로드 1개당 상한(느린 모바일 배려 · 초과·오류 시에도 전투는 그대로 시작)
       const STAGE_LOAD_HOLD_MS = 60;      // 100% 표시 유지
       const STAGE_LOAD_FADE_MS = 180;     // 부드러운 페이드아웃
       // 실제 미디어 비동기 로드(decode/load)를 지원하는 브라우저인지 (헤드리스/가짜 DOM 테스트 환경은 즉시 완료 호환)
@@ -4167,44 +4239,50 @@
         } catch (_) { done(); }
       }
       function watchStageVideo(key, onDone) {
-        const url = ACTION_VIDEOS[key];
-        let v = null;
-        try { v = document.createElement('video'); } catch (_) { v = null; }
-        if (!url || !v || typeof v.load !== 'function') { if (onDone) onDone(); return null; }   // 가짜/헤드리스 DOM: 즉시 완료
-        let settled = false, tid = null;
-        const done = () => { if (settled) return; settled = true; if (tid !== null) { clearTimeout(tid); tid = null; } if (onDone) onDone(); };
-        try {
-          v.preload = 'auto';
-          v.muted = true;
-          v.playsInline = true;
-          v.onloadeddata = done;
-          v.oncanplaythrough = done;
-          v.onerror = done;
-          v.src = url;
-          v.load();
-        } catch (_) { done(); return null; }
-        stagePreloadVideos.push(v);
-        tid = setTimeout(done, STAGE_LOAD_VIDEO_TIMEOUT_MS);
-        return v;
+        // [v40] 기존 임시 <video> 첫 프레임 대기 방식은 전체 blob 프리로더로 대체됨 (호출처 없음 · 호환용 래퍼)
+        preloadVideoKeyFull(key, { timeoutMs: STAGE_LOAD_PRELOAD_TIMEOUT_MS }).then(() => { if (onDone) onDone(); });
+        return null;
+      }
+      // [v40] 보스 스킬 영상 키: 스킬별 전용(sk-0..N)이 모두 있으면 공용(-skill) 폴백 영상은 받지 않는다(대역폭 절약)
+      function stageBossVideoKeys(st) {
+        const skKeys = st.skills.map((_, i) => st.id + '-sk-' + i);
+        const hasAll = skKeys.length > 0 && skKeys.every(k => hasActionVideo(k));
+        return (hasAll ? skKeys : [st.id + '-skill'].concat(skKeys)).filter(k => hasActionVideo(k));
+      }
+      // [v40] 현재 주인공 스킬 영상 키 (성진우 6종 / 차해인 6종 · 막기·회피 5프레임은 ACTION_VIDEOS 에 없어 제외)
+      function stageHeroVideoKeys() {
+        return activeHeroSkills().map(s => s.id).filter(k => hasActionVideo(k));
       }
       function startStageLoad(st, onLoaded) {
         cleanupStagePreloadVideos();
         const token = ++stageLoadToken;
-        const videoKeys = [];
-        if (hasActionVideo(st.id + '-skill')) videoKeys.push(st.id + '-skill');
-        st.skills.forEach((_, i) => { const k = st.id + '-sk-' + i; if (hasActionVideo(k)) videoKeys.push(k); });
+        const bossVideoKeys = stageBossVideoKeys(st);
+        const heroAllKeys = stageHeroVideoKeys();
+        // [v40] 이번 전투에 실제로 쓰는 스킬 영상 전부(보스 전용 + 현재 영웅) 중 아직 캐시 안 된 것만 받는다
+        //       → 영웅 영상은 보스를 바꿔도 재다운로드 0, 이전 보스가 캐시해 둔 영상은 재사용
+        const videoKeys = [...new Set(bossVideoKeys.concat(heroAllKeys))].filter(k => !videoPreloadURLs[k]);
+        // [성능 최적화] 현재 영웅 + 현재 보스 프리로드만 유지 — 이전 보스 blob 은 해제(메모리 누적 방지)
+        releaseVideoPreloadsKeep(bossVideoKeys.concat(heroAllKeys));
         const heroKeys = heroImgKeys(heroDef().prefix).filter(k => IMGS[k]);
         const neededHero = heroKeys.filter(k => !(IMGS[k].complete && IMGS[k].naturalWidth));
-        const tasks = [];
-        [...new Set(stageImgKeys(st))].forEach(k => tasks.push((done) => watchStageImg(k, done)));
-        neededHero.forEach(k => tasks.push((done) => watchStageImg(k, done)));
-        videoKeys.forEach(k => tasks.push((done) => watchStageVideo(k, done)));
+        // ① 배경 + 보스 4포즈(필요 시 현재 영웅 미로드 이미지) ② 스킬 영상 전체 blob(캐시) — 모두 끝나야 100%
+        const imgKeys = [...new Set(stageImgKeys(st))].concat(neededHero);
+        const totalUnits = (imgKeys.length + videoKeys.length) || 1;
+        let doneUnits = 0;
+        let finished = false;
+        let lastPct = -1;
+        const videoFrac = {};   // key → 0..1 (받은 바이트 비율 — 스트림 리더 지원 시)
+        const updateProgress = () => {
+          let sum = doneUnits;
+          videoKeys.forEach(k => { const f = videoFrac[k] || 0; if (f > 0) sum += Math.min(0.99, f); });
+          const pct = Math.min(99, Math.floor(sum / totalUnits * 100));
+          if (pct !== lastPct) { lastPct = pct; setStageLoadProgress(pct); }
+        };
         showStageLoad(st);
         stageLoadActive = true;
-        const total = tasks.length || 1;
-        let doneCount = 0;
         const finishAll = () => {
           if (token !== stageLoadToken) return;
+          finished = true;
           setStageLoadProgress(100);
           if (!STAGE_LOAD_ASYNC_MEDIA) {
             // 가짜/헤드리스 DOM: 타이머 대기 없이 즉시 숨김 + 전투 시작 (기존 동기 startStage 테스트 호환)
@@ -4229,12 +4307,35 @@
             }, STAGE_LOAD_FADE_MS);
           }, STAGE_LOAD_HOLD_MS);
         };
-        tasks.forEach(t => t(() => {
-          doneCount++;
+        const unitDone = () => {
+          if (finished) return;
+          doneUnits++;
           if (token !== stageLoadToken) return;
-          setStageLoadProgress(doneCount / total * 100);
-          if (doneCount >= total) finishAll();
-        }));
+          updateProgress();
+          if (doneUnits >= totalUnits) finishAll();
+        };
+        imgKeys.forEach(k => watchStageImg(k, unitDone));
+        // [v40] 스킬 영상: 로딩 단계에서 전체 파일을 blob 으로 받아 videoPreloadURLs 에 캐시 → 전투 시작 후 0ms 재생
+        videoKeys.forEach(k => {
+          if (!STAGE_LOAD_ASYNC_MEDIA) {
+            // 가짜/헤드리스 DOM: 기존 동기 테스트 호환 — fetch 만 시작하고 로딩은 즉시 완료 처리
+            try { preloadVideoKeyFull(k, { timeoutMs: STAGE_LOAD_PRELOAD_TIMEOUT_MS }); } catch (_) {}
+            unitDone();
+            return;
+          }
+          preloadVideoKeyFull(k, {
+            timeoutMs: STAGE_LOAD_PRELOAD_TIMEOUT_MS,
+            onBytes: (loaded, total) => {
+              if (token !== stageLoadToken || finished) return;
+              videoFrac[k] = total > 0 ? Math.min(1, loaded / total) : 0;
+              updateProgress();
+            }
+          }).then(() => {
+            if (token !== stageLoadToken || finished) return;
+            delete videoFrac[k];
+            unitDone();
+          });
+        });
       }
 
       function startStage(idx) {
@@ -4263,17 +4364,8 @@
         say(t('{stage} 출현! 오른손 공격, 왼손 방어!', { stage: dispStageName(stage) }));
         updateHud();
         startBgm();
-        // 전투 시작: 현재 보스의 공용·스킬별 영상(존재하는 것만) + 성진우 스킬 영상들을 백그라운드로 미리 캐시 (막기·회피는 5프레임 스프라이트라 프리로드 없음)
-        try {
-          const bossPreloadKeys = [stage.id + '-skill']
-            .concat(stage.skills.map((_, i) => stage.id + '-sk-' + i))
-            .filter((k) => hasActionVideo(k));
-          const heroPreloadKeys = activeHeroSkills().map((s) => s.id);
-          // [성능 최적화] 현재 영웅 + 현재 스테이지 보스만 유지 — 이전 스테이지 보스 프리로드는 해제
-          releaseVideoPreloadsKeep(bossPreloadKeys.concat(heroPreloadKeys));
-          scheduleVideoPreload(bossPreloadKeys.concat(heroPreloadKeys));
-        } catch (_) {}
         // ★ [보스 로딩 오버레이] 실제 로드 0→100% → 180ms 페이드 → 560ms 뒤 첫 턴
+        //   [v40] 스킬 영상(보스 전용 sk-0..N + 현재 영웅 6종) 전체 blob 캐시도 이 로딩 단계에서 끝낸다 (전투 시작 뒤 480ms 지연 프리로드 제거)
         startStageLoad(stage, () => schedule(nextTurn, 560));
       }
 
