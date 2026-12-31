@@ -1151,6 +1151,169 @@
             o.start(t); o.stop(t + dur + 0.02);
           } catch (_) {}
         }
+        // ============================================================
+        // [v38] 시네마틱 웅장 레이어 엔진 — 스킬 막기(block) · 스킬 피격(hit) 전용
+        //   전용 버스(epicBus) → 전용 리미터(DynamicsCompressorNode) → master 로 합류해
+        //   여러 레이어가 겹쳐도 찢어짐·클리핑이 생기지 않는다 (전역 master 컴프레서와 이중 보호).
+        //   잔향은 1.8초 어두운 임펄스 리스폰스(ConvolverNode) 1개를 처음 한 번만 만들어 재사용한다.
+        // ============================================================
+        let epicBus = null, epicReverb = null, epicWet = null, satCurve = null, lastEpicBlockAt = 0, lastEpicHitAt = 0;
+        function epicNow() { try { return performance.now(); } catch (_) { try { return Date.now(); } catch (_) { return 0; } } }
+        function epicEnsure() {
+          const c = ensure();
+          if (!c) return null;
+          try {
+            if (!epicBus) {
+              const limiter = c.createDynamicsCompressor();
+              limiter.threshold.value = -14; limiter.knee.value = 6; limiter.ratio.value = 14;
+              limiter.attack.value = 0.002; limiter.release.value = 0.22;
+              epicBus = c.createGain(); epicBus.gain.value = 0.9;
+              epicBus.connect(limiter); limiter.connect(master || c.destination);
+              const sr = c.sampleRate || 44100, irLen = Math.floor(sr * 1.8);
+              const ir = c.createBuffer(2, irLen, sr);
+              for (let ch = 0; ch < 2; ch++) {
+                const d = ir.getChannelData(ch);
+                let lp = 0;
+                for (let i = 0; i < irLen; i++) {
+                  const att = i < sr * 0.006 ? i / (sr * 0.006) : 1;
+                  const dec = Math.pow(1 - i / irLen, 2.4);
+                  lp += ((Math.random() * 2 - 1) - lp) * 0.22;   // 1-pole 저역 통과 → 어둡고 넓은 잔향
+                  d[i] = lp * dec * att;
+                }
+              }
+              epicReverb = c.createConvolver(); epicReverb.buffer = ir;
+              epicWet = c.createGain(); epicWet.gain.value = 0.85;
+              epicReverb.connect(epicWet); epicWet.connect(limiter);
+            }
+          } catch (_) { return c; }
+          return c;
+        }
+        function epicSend(node, send) {
+          try {
+            if (!epicBus) return;
+            node.connect(epicBus);
+            if (send > 0 && epicReverb) { const s = ctx.createGain(); s.gain.value = send; node.connect(s); s.connect(epicReverb); }
+          } catch (_) {}
+        }
+        function epicCurve() {
+          if (!satCurve) {
+            const n = 512; satCurve = new Float32Array(n);
+            for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; satCurve[i] = Math.tanh(2.0 * x) / Math.tanh(2.0); }
+          }
+          return satCurve;
+        }
+        // 초저음 서브드롭(포화 하모닉스 포함 → 폰 스피커에서도 가슴 울림이 들린다)
+        function epicSubDrop(f1, f2, dur, vol, send) {
+          const c = epicEnsure(); if (!c) return;
+          try {
+            const t = c.currentTime;
+            const o = c.createOscillator(); o.type = 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            o.frequency.exponentialRampToValueAtTime(Math.max(18, f2), t + dur * 0.9);
+            const drive = c.createGain(); drive.gain.value = 1.0;
+            const ws = c.createWaveShaper(); ws.curve = epicCurve(); ws.oversample = '2x';
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+            o.connect(drive); drive.connect(ws); ws.connect(g);
+            epicSend(g, send == null ? 0.4 : send);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (_) {}
+        }
+        // 어두운 노이즈 폭풍 — type/f1→f2 스윕, attack 후 지수 감쇠, 잔향 send 포함
+        function epicNoise(dur, vol, type, f1, f2, q, send, attack) {
+          const c = epicEnsure(); if (!c || !noiseBuf) return;
+          try {
+            const t = c.currentTime;
+            const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+            const filt = c.createBiquadFilter(); filt.type = type; filt.Q.value = q == null ? 0.8 : q;
+            filt.frequency.setValueAtTime(f1, t);
+            if (f2 && f2 !== f1) filt.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + dur);
+            const g = c.createGain();
+            const atk = attack == null ? 0.006 : attack;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + atk);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+            src.connect(filt); filt.connect(g);
+            epicSend(g, send == null ? 0.4 : send);
+            src.start(t); src.stop(t + dur + 0.03);
+          } catch (_) {}
+        }
+        // 낮은 서브 테일 — 잦아드는 저역 울림
+        function epicSubTail(freq, dur, vol, send) {
+          const c = epicEnsure(); if (!c) return;
+          try {
+            const t = c.currentTime;
+            const o = c.createOscillator(); o.type = 'sine';
+            o.frequency.setValueAtTime(freq, t);
+            o.frequency.exponentialRampToValueAtTime(freq * 0.72, t + dur);
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+            o.connect(g); epicSend(g, send == null ? 0.5 : send);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (_) {}
+        }
+        // 강철 방패/무기 격돌 공명 — 392Hz 기저 비정수 배음 7개 + 금속 링잉
+        function epicSteelRing(vol, send) {
+          const c = epicEnsure(); if (!c) return;
+          try {
+            const t = c.currentTime;
+            [[392, 0.72, 0.30], [587.3, 0.62, 0.24], [836.6, 0.52, 0.20], [1174, 0.44, 0.15], [1568, 0.36, 0.11], [2320, 0.30, 0.085], [3110, 0.24, 0.06]].forEach(([f, d, v], i) => {
+              const o = c.createOscillator(); o.type = i < 2 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(f, t);
+              o.frequency.exponentialRampToValueAtTime(f * 0.992, t + d);
+              const g = c.createGain();
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.exponentialRampToValueAtTime(Math.max(0.001, v * vol), t + 0.004);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+              o.connect(g); epicSend(g, send == null ? 0.5 : send);
+              o.start(t); o.stop(t + d + 0.03);
+            });
+          } catch (_) {}
+        }
+        // 포화 크런치 — 밴드패스 노이즈를 웨이브셰이퍼로 뭉개 충격 질감
+        function epicCrunch(vol, send) {
+          const c = epicEnsure(); if (!c || !noiseBuf) return;
+          try {
+            const t = c.currentTime;
+            const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+            const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7;
+            f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(160, t + 0.5);
+            const drive = c.createGain(); drive.gain.value = 1.6;
+            const ws = c.createWaveShaper(); ws.curve = epicCurve(); ws.oversample = '2x';
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.62);
+            src.connect(f); f.connect(drive); drive.connect(ws); ws.connect(g);
+            epicSend(g, send == null ? 0.5 : send);
+            src.start(t); src.stop(t + 0.66);
+          } catch (_) {}
+        }
+        // ── 스킬 막기(block): ① 묵직한 저음 임팩트 붐 ② 강철 방패/무기 격돌 금속 공명 ③ 짧은 시네마틱 서브/잔향 테일 ──
+        function epicBlockLayer(k) {
+          epicSubDrop(96, 30, 0.62, 0.62 * k, 0.45);
+          epicSteelRing(0.95 * k, 0.55);
+          epicNoise(0.5, 0.30 * k, 'bandpass', 2100, 520, 3.2, 0.65, 0.004);
+          epicSubTail(49, 0.95, 0.24 * k, 0.75);
+          epicNoise(0.9, 0.14 * k, 'lowpass', 700, 140, 0.8, 1.0, 0.02);
+        }
+        // ── 스킬 피격(hit): ① 초저음 서브드롭 폭발 ② 묵직한 크런치 충격파 ③ 어둡고 넓게 퍼지는 잔향 테일 ──
+        function epicHitLayer(k) {
+          epicSubDrop(165, 22, 0.95, 0.75 * k, 0.5);
+          epicSubDrop(88, 30, 0.72, 0.36 * k, 0.35);
+          epicCrunch(1.0 * k, 0.55);
+          epicNoise(0.3, 0.55 * k, 'bandpass', 620, 200, 0.8, 0.5, 0.004);
+          epicNoise(0.62, 0.55 * k, 'lowpass', 1150, 70, 0.7, 0.55, 0.006);
+          epicNoise(0.16, 0.7 * k, 'bandpass', 2600, 480, 0.9, 0.5, 0.003);
+          epicNoise(0.09, 0.42 * k, 'highpass', 3200, 3200, 0.8, 0.35, 0.002);
+          epicSubTail(41, 1.35, 0.24 * k, 0.9);
+          epicNoise(1.5, 0.20 * k, 'lowpass', 95, 55, 0.7, 0.8, 0.05);
+          epicNoise(0.9, 0.16 * k, 'bandpass', 520, 180, 0.9, 1.0, 0.02);
+        }
 
         return {
           ensure,
@@ -1177,7 +1340,7 @@
             subPunch(175, 32, 0.22, 0.44);
             metalClang(1480, 0.18, 0.1);
           },
-          parryClang() {
+          parryClang(power) {
             // [가드 v2] 사실적 막기(패링) 단발 — WebAudio 다층 합성(100% 오프라인·지연 0ms). 정점(frame 2)에서 딱 1회 호출.
             const c = ensure();
             if (!c) return;
@@ -1190,6 +1353,14 @@
             });
             // 3) 묵직한 저음 펀치(임팩트 서브) — 140Hz → 48Hz 피치 드롭, 110ms
             subPunch(140, 48, 0.11, 0.55);
+            // ===== [v38] 시네마틱 웅장 레이어 (성진우·차해인·보스 10종 스킬 막기 공통) =====
+            //   전용 epicBus + 리미터로 합성 → 기존 레이어와 겹쳐도 찢어짐 0.
+            if (!epicEnsure()) return;
+            const k = Math.max(0.3, Math.min(1.25, power == null ? 1 : power));
+            const nowMs = epicNow();
+            const stacked = nowMs - lastEpicBlockAt < 110;   // 스킬 순서 연타 시 저음이 뭉개지지 않게 완화
+            lastEpicBlockAt = nowMs;
+            epicBlockLayer(stacked ? k * 0.62 : k);
           },
           evadeWhoosh() {
             // [가드 v2] 사실적 회피 단발 — WebAudio 다층 합성(100% 오프라인·지연 0ms). 정점(frame 2)에서 딱 1회 호출.
@@ -1215,10 +1386,26 @@
             // 3) 가벼운 저역 공기압 딥 — 180Hz → 90Hz
             subPunch(180, 90, 0.17, 0.20);
           },
-          heavyHit() {
+          heavyHit(power) {
             subPunch(135, 24, 0.36, 0.52);
             noiseBurst(760, 0.6, 0.26, 0.34, 'lowpass', 100);
             noiseBurst(2400, 1.5, 0.09, 0.22, 'bandpass', 600);
+            // ===== [v38] 시네마틱 웅장 레이어 (모든 캐릭터 스킬 피격 공통) =====
+            if (!epicEnsure()) return;
+            const k = Math.max(0.3, Math.min(1.25, power == null ? 1 : power));
+            const nowMs = epicNow();
+            const stacked = nowMs - lastEpicHitAt < 140;
+            lastEpicHitAt = nowMs;
+            epicHitLayer(stacked ? k * 0.7 : k);
+          },
+          skillImpact(power) {
+            // [v38] 주인공(성진우·차해인) 스킬이 보스에게 적중하는 순간 — 기존 slashHit 위에 얹는 시네마틱 피격 레이어
+            if (!epicEnsure()) return;
+            const k = Math.max(0.3, Math.min(1.25, power == null ? 1 : power));
+            const nowMs = epicNow();
+            const stacked = nowMs - lastEpicHitAt < 140;
+            lastEpicHitAt = nowMs;
+            epicHitLayer(stacked ? k * 0.7 : k);
           },
           flashCue(idx) {
             // 기억 패턴 번쩍임 신호음
@@ -2021,6 +2208,7 @@
         // 일시정지·중단·홈·재시작: 5프레임·히트스톱·보스 넉백 반동/shake 상태를 전부 깔끔하게 초기화
         heroGuardAnim = null; guardBossShake = 0; guardGhost = null; hitstopTimer = 0; camShakeAmt = 0;
         ghostAccumHero = 0; ghostAccumBoss = 0; afterimages = [];
+        stopStageTremor();   // [v38] 진행 중인 화면 울림도 즉시 정지 + 원위치 복귀
       }
       function heroGuardFrameKey() {
         if (!heroGuardAnim) return null;
@@ -2069,8 +2257,8 @@
             g.fired.apex = true;
             guardBossShake = 1;
             const cx = heroX + heroH * 0.10, cy = heroY - heroH * 0.789;   // 쌍단검 X자 교차점
-            AudioFX.parryClang();                                         // ★ 사실적 막기 효과음 정점에서 딱 1회
-            shake(); doFlash('#cfeeff', 0.30); doCamPunch(1.07, 13, HERO_GUARD_TIMELINES.block.hitstop); // 40ms 히트스톱
+            AudioFX.parryClang();                                         // ★ 사실적 막기 효과음 정점에서 딱 1회 (v38 웅장 막기 레이어 포함)
+            stageTremor('block'); doFlash('#cfeeff', 0.30); doCamPunch(1.07, 13, HERO_GUARD_TIMELINES.block.hitstop); // 40ms 히트스톱 · [v38] 막기 정점 단단한 화면 울림
             sparks(cx, cy, '#e0f2ff', 44); sparks(cx, cy, '#7dd3fc', 26); sparks(cx, cy, '#fde68a', 14);
             spawnWave(cx, cy, '#7dd3fc', 150, false); spawnWave(cx, cy, '#e0f2ff', 96, false);
             spawnSlash(cx, cy, '#e0f2ff', -0.80, 190); spawnSlash(cx, cy, '#7dd3fc', 0.80, 190);
@@ -2354,11 +2542,49 @@
         void f.offsetWidth;
         f.classList.add('flash-active');
       }
-      function shake() {
-        stagePanel.classList.remove('shake-active');
-        void stagePanel.offsetWidth;
-        stagePanel.classList.add('shake-active');
+      // ============================================================
+      // [v38] 전투화면(#stagePanel) 울림 엔진 — rAF + translate3d 감쇠 진동 (GPU 합성 · 60fps 렉 0)
+      //   · 클래스 애니메이션 대신 인라인 transform 을 프레임마다 갱신 → 종료 시 정확히 '' 로 원위치 복귀
+      //   · #stagePanel 의 clip-path: inset(0) 은 요소 로컬 좌표 기준이라 translate3d 와 충돌하지 않는다 (클립도 패널과 함께 이동)
+      //   · 스킬 영상 종료 후(컷인 닫힘·타격/결과 적용 시점)에만 호출 — 영상 재생 중에는 절대 건드리지 않는다
+      // ============================================================
+      const STAGE_TREMOR_PRESETS = {
+        quick: { dur: 280, amp: 10.0, freq: 15, ampY: 0.5 },    // (기존 shake() 호환) 일반 공격·방어 실패
+        hero:  { dur: 280, amp: 4.6,  freq: 13, ampY: 0.55 },   // 성진우·차해인 스킬 적중
+        ult:   { dur: 360, amp: 6.8,  freq: 11, ampY: 0.6 },    // 궁극기 (isArise) — 살짝 더 묵직
+        block: { dur: 220, amp: 4.4,  freq: 19, ampY: 0.4 },    // 스킬 막기 — 단단하고 짧은 떨림
+        evade: { dur: 220, amp: 3.6,  freq: 17, ampY: 0.35 },   // 스킬 회피 — 가볍게
+        hit:   { dur: 360, amp: 7.2,  freq: 12, ampY: 0.65 }    // 보스 스킬 피격 — 가장 묵직
+      };
+      let stageTremorRaf = 0;
+      function stopStageTremor() {
+        if (stageTremorRaf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(stageTremorRaf); }
+        stageTremorRaf = 0;
+        if (stagePanel) { stagePanel.style.transform = ''; stagePanel.style.willChange = ''; }
       }
+      function stageTremor(kind) {
+        const P = STAGE_TREMOR_PRESETS[kind] || STAGE_TREMOR_PRESETS.hero;
+        const el = stagePanel;
+        if (!el || typeof requestAnimationFrame !== 'function') return;
+        if (stageTremorRaf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(stageTremorRaf); }
+        stageTremorRaf = 0;
+        const t0 = performance.now();
+        const ph = Math.random() * 0.6;
+        el.style.willChange = 'transform';
+        const step = (now) => {
+          const ms = now - t0;
+          const p = ms / P.dur;
+          if (p >= 1) { stageTremorRaf = 0; el.style.transform = ''; el.style.willChange = ''; return; }
+          const env = Math.pow(1 - p, 1.6);                          // 감쇠 포락선
+          const w = 6.2832 * P.freq * (1 - 0.3 * p) * (ms / 1000);   // 주파수도 점점 낮아지며 잦아듦
+          const x = P.amp * env * Math.cos(w);
+          const y = P.amp * P.ampY * env * Math.sin(w + ph);
+          el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+          stageTremorRaf = requestAnimationFrame(step);
+        };
+        stageTremorRaf = requestAnimationFrame(step);
+      }
+      function shake() { stageTremor('quick'); }
       function sfx(txt, col, xPct, yPct) {
         const d = document.createElement('div');
         d.className = 'sfx-pop font-comic';
@@ -2862,15 +3088,18 @@
         const anchor = VIDEO_CHAR_ANCHOR[key];
         if (!anchor) return null;
         const isHeroCut = String(key).indexOf('hero') === 0 || String(key).indexOf('chaein') === 0;
+        // [v37] 중앙 풀사이즈 대상: 성진우·차해인(hero-*/chaein-*) + 카사카(kasaka-*)를 제외한 모든 보스 스킬 영상.
+        //       카사카 3종만 기존 lastBossDraw/VIDEO_CHAR_ANCHOR/VIDEO_BOSS_TRACK 추적 정렬을 100% 그대로 쓴다.
+        const isFullCenter = isHeroCut || String(key).indexOf('kasaka-') !== 0;
         // 영상 박스(contain) — #actionVideo: left 50% top 50%, max 96%, aspect 640/1138
         const avAspect = 640 / 1138;
         const rw = Math.min(cw * 0.96, ch * 0.96 * avAspect);
         const rh = rw / avAspect;
-        if (isHeroCut) {
-          // [v34] 성진우·차해인 스킬 영상: 캐릭터 추적 없이 #stagePanel 정중앙 풀사이즈
+        if (isFullCenter) {
+          // [v37] #stagePanel 정중앙 풀사이즈 고정 — 캐릭터 추적·실시간 보정 없음(isHeroFull, isHero 는 주인공 여부만 유지)
           const fillRaw = Math.max(cw * 0.98 / rw, ch * 0.98 / rh);
           const fillScale = Math.max(VIDEO_HERO_FILL_MIN, Math.min(VIDEO_HERO_FILL_MAX, fillRaw));
-          return { key, isHero: true, isHeroFull: true, hasTrack: false, anchor, scale: fillScale, tx: 0, ty: 0, tx1: 0, ty1: 0,
+          return { key, isHero: isHeroCut, isHeroFull: true, hasTrack: false, anchor, scale: fillScale, tx: 0, ty: 0, tx1: 0, ty1: 0,
                    rw, rh, cx: cw / 2, footY: ch / 2, visH: 0 };
         }
         const draw = lastBossDraw;
@@ -3758,7 +3987,7 @@
               bossPose = 'hit'; poseTimer = 0.78;
               triggerMotion('boss', 'hit_heavy', 0.72, skill.color);
               doCamPunch(1.095, 14, 0.068);
-              AudioFX.slashHit(); shake(); flash('rgba(192,132,252,0.5)');
+              AudioFX.slashHit(); AudioFX.skillImpact(skill.isArise ? 1.15 : 1); stageTremor(skill.isArise ? 'ult' : 'hero'); flash('rgba(192,132,252,0.5)');   // [v38] 스킬 적중 웅장 피격음 + 전투화면 울림 (궁극기는 더 묵직)
               sfx(`${trSkill(skill.name)}! -${skill.dmg}`, '#e879f9', 68, 36);
               sparks(cw * 0.74, ch * 0.5, skill.color, 72);
               spawnSlash(cw*0.72, ch*0.48, skill.color, -0.5, 330);
@@ -3805,6 +4034,7 @@
             if (isEvade) {
               triggerMotion('hero', 'skill_dodge', 0.62, '#a855f7');
               sfx(t('완벽 회피 반격! -28'), '#c084fc', 34, 36);
+              stageTremor('evade');   // [v38] 스킬 회피 결과 적용 시점 — 가벼운 화면 울림
             } else {
               triggerMotion('hero', 'skill_block', 0.60, '#38bdf8');
               sfx(t('완벽 막기 반격! -28'), '#38bdf8', 34, 36);
@@ -3844,7 +4074,7 @@
           combo = 0; misses++;
           // ★ 보스 스킬 영상에서 공격이 끝났다 — 중복 공격 모션(boss atk/skill_atk) 없이 bossPose = 'idle' 여운 자세, 성진우 피격만!
           heroPose = 'hit'; bossPose = 'idle'; poseTimer = 0.70; triggerMotion('hero', 'hit_heavy', 0.60, '#f43f5e'); doCamPunch(1.08, 15, 0.058);
-          AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.55)');
+          AudioFX.heavyHit(); stageTremor('hit'); flash('rgba(244,63,94,0.55)');   // [v38] 스킬 피격 웅장 피격음 + 가장 묵직한 화면 울림
           sfx(t('스킬 피격! -{dmg}', { dmg: skill.dmg }), '#f43f5e', 28, 38);
           sparks(cw * 0.26, ch * 0.5, '#f43f5e', 54); spawnSlash(cw*0.26, ch*0.5, '#f43f5e', 0.65, 280); spawnWave(cw*0.26, ch*0.5, '#f43f5e', 200, false); doFlash('#f43f5e', 0.38);
           updateHud();
