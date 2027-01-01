@@ -95,9 +95,11 @@
       mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 7%, #000 16%, #000 84%, rgba(0,0,0,0.45) 93%, transparent 100%);
       -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
       -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
-      will-change: transform, opacity; backface-visibility: hidden;
+      backface-visibility: hidden;
       transition: transform 140ms cubic-bezier(.16,1,.3,1), opacity 110ms ease-out;
     }
+    /* [v50] will-change 는 컷인이 여닫는 동안에만 — 전투 대기·초기화면의 상시 합성 레이어 제거 */
+    #cutinFrame.cutin-open, #cutinFrame.cutin-closing { will-change: transform, opacity; }
     #cutinFrame.cutin-hero { background: transparent; }
     #cutinFrame.cutin-boss { background: transparent; }
     #cutinFrame.cutin-open { transform: scaleY(1); opacity: 1; }
@@ -123,10 +125,9 @@
     #cutinFlash {
       position: fixed; inset: 0; z-index: 34; pointer-events: none; opacity: 0;
       background: radial-gradient(ellipse at center, #ffffff 0%, #e9d5ff 42%, rgba(168,85,247,0.55) 100%);
-      will-change: opacity;
     }
     #cutinFlash.cutin-flash-boss { background: radial-gradient(ellipse at center, #ffffff 0%, #fecdd3 42%, rgba(244,63,94,0.6) 100%); }
-    #cutinFlash.cutin-flash-go { animation: cutinFlash 130ms ease-out forwards; }
+    #cutinFlash.cutin-flash-go { animation: cutinFlash 130ms ease-out forwards; will-change: opacity; }   /* [v50] 130ms 플래시 동안에만 합성 레이어 */
     @keyframes cutinFlash { 0% { opacity: 0; } 22% { opacity: 0.92; } 100% { opacity: 0; } }
     #qteLayer, #sfxLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
     #sfxLayer { z-index: 25; }
@@ -762,11 +763,12 @@
     .hero-card .hero-thumb {
       flex: 0 0 auto; width: 26px; height: 38px; object-fit: contain; object-position: center bottom;
       border-radius: 7px; background: radial-gradient(circle at 50% 60%, rgba(56,189,248,0.22), rgba(2,6,23,0.85) 70%);
-      filter: drop-shadow(0 0 6px rgba(34,211,238,0.45)); pointer-events: none;
+      /* [v50] filter: drop-shadow 제거 — 같은 색 번짐을 box-shadow(정적 페인트 1회)로 대체 */
+      box-shadow: 0 0 7px rgba(34,211,238,0.55), inset 0 0 4px rgba(34,211,238,0.30); pointer-events: none;
     }
     .hero-card.hero-chaein .hero-thumb {
       background: radial-gradient(circle at 50% 60%, rgba(251,191,36,0.26), rgba(2,6,23,0.85) 70%);
-      filter: drop-shadow(0 0 6px rgba(251,191,36,0.5));
+      box-shadow: 0 0 7px rgba(251,191,36,0.60), inset 0 0 4px rgba(251,191,36,0.32);   /* [v50] drop-shadow → box-shadow */
     }
     .hero-card .hero-card-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
     .hero-card .hero-card-name { font-size: 11px; line-height: 1.15; white-space: nowrap; color: #e2e8f0; }
@@ -795,7 +797,7 @@
     /* [v49] 백윤호 카드 — 주황/은백 호랑이 테마 (썸네일 fb-baek-card 상반신 흉상) */
     .hero-card.hero-baek .hero-thumb {
       background: radial-gradient(circle at 50% 60%, rgba(251,146,60,0.30), rgba(2,6,23,0.85) 70%);
-      filter: drop-shadow(0 0 6px rgba(251,146,60,0.55));
+      box-shadow: 0 0 8px rgba(251,146,60,0.65), inset 0 0 4px rgba(251,146,60,0.35);   /* [v50] drop-shadow → box-shadow */
     }
     .hero-card.hero-baek.selected {
       border-color: #fb923c;
@@ -992,7 +994,7 @@
       position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px;
       background: linear-gradient(90deg, #06b6d4, #a855f7);
       transform-origin: left center; transform: scaleX(0);
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);   /* [v50] 상시 will-change 제거 — 값이 바뀔 때만 transition */
     }
     .rpg-exp-txt { font-size: 9.5px; font-weight: 700; color: #cbd5e1; flex: 0 0 auto; }
     .rpg-badge {
@@ -2013,7 +2015,7 @@
         // [v38] 시네마틱 웅장 레이어 엔진 — 스킬 막기(block) · 스킬 피격(hit) 전용
         //   전용 버스(epicBus) → 전용 리미터(DynamicsCompressorNode) → master 로 합류해
         //   여러 레이어가 겹쳐도 찢어짐·클리핑이 생기지 않는다 (전역 master 컴프레서와 이중 보호).
-        //   잔향은 1.8초 어두운 임펄스 리스폰스(ConvolverNode) 1개를 처음 한 번만 만들어 재사용한다.
+        //   잔향은 어두운 임펄스 리스폰스(ConvolverNode) 1개를 처음 한 번만 만들어 재사용한다.  // [v50] 1.8초 스테레오 → 0.85초 모노
         // ============================================================
         let epicBus = null, epicReverb = null, epicWet = null, satCurve = null, lastEpicBlockAt = 0, lastEpicHitAt = 0;
         function epicNow() { try { return performance.now(); } catch (_) { try { return Date.now(); } catch (_) { return 0; } } }
@@ -2027,20 +2029,22 @@
               limiter.attack.value = 0.002; limiter.release.value = 0.22;
               epicBus = c.createGain(); epicBus.gain.value = 0.9;
               epicBus.connect(limiter); limiter.connect(master || c.destination);
-              const sr = c.sampleRate || 44100, irLen = Math.floor(sr * 1.8);
-              const ir = c.createBuffer(2, irLen, sr);
-              for (let ch = 0; ch < 2; ch++) {
-                const d = ir.getChannelData(ch);
+              // [v50] 경량화: 1.8초 스테레오 IR → 0.85초 모노 IR (컨볼루션 연산량 약 1/4)
+              //        · 0.85초 창에 맞춰 감쇠 지수 2.4 → 2.05, wet 0.85 → 1.12 로 잔향 에너지 보정 (시뮬레이션 진폭비 0.96)
+              const sr = c.sampleRate || 44100, irLen = Math.floor(sr * 0.85);
+              const ir = c.createBuffer(1, irLen, sr);
+              {
+                const d = ir.getChannelData(0);
                 let lp = 0;
                 for (let i = 0; i < irLen; i++) {
                   const att = i < sr * 0.006 ? i / (sr * 0.006) : 1;
-                  const dec = Math.pow(1 - i / irLen, 2.4);
+                  const dec = Math.pow(1 - i / irLen, 2.05);
                   lp += ((Math.random() * 2 - 1) - lp) * 0.22;   // 1-pole 저역 통과 → 어둡고 넓은 잔향
                   d[i] = lp * dec * att;
                 }
               }
               epicReverb = c.createConvolver(); epicReverb.buffer = ir;
-              epicWet = c.createGain(); epicWet.gain.value = 0.85;
+              epicWet = c.createGain(); epicWet.gain.value = 1.12;
               epicReverb.connect(epicWet); epicWet.connect(limiter);
             }
           } catch (_) { return c; }
@@ -2956,6 +2960,8 @@
         if (currentHero === id) return;
         currentHero = id;
         preloadImgKeys(heroImgKeys(heroDef().prefix));   // [성능 최적화] 새로 고른 영웅 스프라이트만 지연 로드
+        // [v50] 영웅 교체 즉시 이전 영웅 스킬 영상 blob 해제 — 현재 영웅만 상주 (전투 중이면 현재 보스도 유지)
+        releaseVideoPreloadsKeep(stageHeroVideoKeys().concat(startOverlay.classList.contains('hidden') ? stageBossVideoKeys(stage) : []));
         try { if (typeof localStorage !== 'undefined') localStorage.setItem(HERO_KEY, id); } catch (_) {}
         AudioFX.phoneTap();
         hideHeroToast();
@@ -4050,6 +4056,8 @@
       const videoPreloadURLs = {};
       const videoPreloadPending = {};
       const videoPreloadReleased = {};
+      const videoPreloadSeq = {};       // [v50] 키별 요청 세대 번호 — 해제된 옛 요청이 새 요청의 상태를 덮어쓰지 않게
+      const videoPreloadAbort = {};     // [v50] 진행 중인 fetch 중단 핸들 (해제 시 즉시 abort)
       let videoPreloadChain = Promise.resolve();
       function preloadVideoKeys(keys) {
         if (!Array.isArray(keys)) keys = [keys];
@@ -4081,28 +4089,35 @@
       //  · 타임아웃/오류/오프라인: abort 후 false 로 완료 → 전투는 절대 멈추지 않는다
       function preloadVideoKeyFull(key, opts) {
         if (videoPreloadURLs[key]) return Promise.resolve(true);
-        if (videoPreloadPromises[key]) return videoPreloadPromises[key];
+        // [v50] 해제 표시가 붙은 진행 중 요청은 결과가 버려지므로 재사용하지 않는다 — 새 세대로 다시 받는다
+        if (videoPreloadPromises[key] && !videoPreloadReleased[key]) return videoPreloadPromises[key];
         const url = ACTION_VIDEOS[key];
         if (!url || typeof fetch !== 'function') return Promise.resolve(false);
         const timeoutMs = (opts && opts.timeoutMs) || STAGE_LOAD_PRELOAD_TIMEOUT_MS;
         const onBytes = opts && opts.onBytes;
         delete videoPreloadReleased[key];
+        const seq = (videoPreloadSeq[key] = (videoPreloadSeq[key] || 0) + 1);   // [v50] 이 요청의 세대 번호
         videoPreloadPending[key] = true;
         let p = null;
         let settledNow = false;
         p = new Promise((resolve) => {
           let settled = false, ctrl = null, tid = null;
+          const isCur = () => videoPreloadSeq[key] === seq;   // [v50] 이 요청이 아직 현재 세대인가
           const done = (ok) => {
             if (settled) return;
             settled = true; settledNow = true;
             if (tid !== null) { clearTimeout(tid); tid = null; }
-            delete videoPreloadPending[key];
-            if (videoPreloadPromises[key] === p) delete videoPreloadPromises[key];
-            delete videoPreloadReleased[key];
+            if (isCur()) {   // [v50] 옛 세대의 늦은 완료는 새 세대의 pending·promise·released 상태를 건드리지 않는다
+              delete videoPreloadPending[key];
+              delete videoPreloadAbort[key];
+              if (videoPreloadPromises[key] === p) delete videoPreloadPromises[key];
+              delete videoPreloadReleased[key];
+            }
             resolve(!!ok);
           };
           const storeBlob = (blob) => {
-            if (blob && blob.size && !videoPreloadReleased[key]) {
+            if (blob && blob.size && isCur() && !videoPreloadReleased[key]) {
+              if (videoPreloadURLs[key]) { try { URL.revokeObjectURL(videoPreloadURLs[key]); } catch (_) {} }   // [v50] 옛 blob 즉시 해제 (누수 0)
               try { videoPreloadURLs[key] = URL.createObjectURL(blob); return true; } catch (_) {}
             }
             return false;
@@ -4113,7 +4128,7 @@
           }, timeoutMs);
           try {
             const init = { cache: 'force-cache' };
-            if (typeof AbortController === 'function') { ctrl = new AbortController(); init.signal = ctrl.signal; }
+            if (typeof AbortController === 'function') { ctrl = new AbortController(); init.signal = ctrl.signal; videoPreloadAbort[key] = ctrl; }
             fetch(url, init).then((r) => {
               if (!r || !r.ok) return null;
               const headers = r.headers;
@@ -4145,17 +4160,22 @@
         if (!settledNow) videoPreloadPromises[key] = p;
         return p;
       }
-      // [성능 최적화] 현재 영웅 + 현재 스테이지 보스만 프리로드 유지: 스테이지 전환 시 이전 보스 프리로드 blob 해제(메모리 누적 방지)
+      // [성능 최적화] [v50] 현재 영웅 + 현재 스테이지 보스만 상주: 이전 보스·다른 영웅의 blob 은 즉시 revoke, 진행 중 요청은 abort
       function releaseVideoPreloadsKeep(keepKeys) {
         const keep = new Set(keepKeys || []);
+        const own = currentHero;   // [v50] 지금 선택된 영웅의 영상만 캐시 유지 (영웅 교체 즉시 이전 영웅 해제)
         Object.keys(videoPreloadURLs).forEach((k) => {
           if (keep.has(k)) return;
-          if (String(k).indexOf('hero') === 0 || String(k).indexOf('chaein') === 0 || String(k).indexOf('baek') === 0) return;   // 현재 영웅 스킬 영상 캐시 유지
+          if ((own === 'jinwoo' && String(k).indexOf('hero') === 0) || (own === 'chaein' && String(k).indexOf('chaein') === 0) || (own === 'baek' && String(k).indexOf('baek') === 0)) return;   // 현재 영웅 스킬 영상 캐시 유지
           try { URL.revokeObjectURL(videoPreloadURLs[k]); } catch (_) {}
           delete videoPreloadURLs[k];
         });
         Object.keys(videoPreloadPending).forEach((k) => {
-          if (!keep.has(k) && String(k).indexOf('hero') !== 0 && String(k).indexOf('chaein') !== 0 && String(k).indexOf('baek') !== 0) videoPreloadReleased[k] = true;
+          if (keep.has(k)) return;
+          if ((own === 'jinwoo' && String(k).indexOf('hero') === 0) || (own === 'chaein' && String(k).indexOf('chaein') === 0) || (own === 'baek' && String(k).indexOf('baek') === 0)) return;
+          videoPreloadReleased[k] = true;
+          const ac = videoPreloadAbort[k];
+          if (ac) { try { ac.abort(); } catch (_) {} }
         });
       }
       // [성능 최적화] <video> 엘리먼트에 남은 이전 스테이지 영상 소스·버퍼 정리
@@ -4249,6 +4269,7 @@
         actionVideoTrackRaf = null;
         const al = actionVideoAlign;
         if (!actionVideoPlaying || !actionVideo || !al || al.isHero || !al.hasTrack) return;
+        if (paused || (typeof document !== 'undefined' && document.hidden)) return;   // [v50] 일시정지·탭 숨김 중에는 루프를 걸지 않는다 (재개는 setPaused(false) 가 1개만)
         const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
         const st = bossVideoTrackState(al, actionVideo.currentTime, now - actionVideoTrackStartAt);
         if (st) {
@@ -4533,6 +4554,15 @@
       const VIDEO_DRAW_INTERVAL_MS = 100;   // [60fps 렉 제거] 스킬 영상 재생 중 뒤 캔버스 갱신 간격(10fps 이하)
       function render(ts) {
         if (!render.last) render.last = ts;
+        // [v50] 초기화면(메뉴)이 배경 영상으로 전투화면을 완전히 덮고 있는 동안에는 캔버스 그리기를 건너뛴다
+        //   → 메뉴에서도 60fps 로 돌던 캔버스 페인트·파티클 연산 0 (rAF 체인은 그대로 유지 → 전투 진입 즉시 60fps 복귀)
+        if (document.getElementById('gameRoot').classList.contains('menu-active') && !startOverlay.classList.contains('hidden')
+            && !document.getElementById('startBgVideo').classList.contains('video-off')) {
+          render.menuSkips = (render.menuSkips || 0) + 1;
+          render.last = ts;
+          requestAnimationFrame(render);
+          return;
+        }
         const dt = paused ? 0 : Math.min(0.05, (ts - render.last) / 1000);
         render.last = ts;
         // 히트스톱(타격 정지 프레임) & 모션/카메라 업데이트
@@ -5711,6 +5741,7 @@
           pauseTimers();
           if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
           try { actionVideo.pause(); } catch (_) {}
+          cancelVideoTrackRaf();   // [v50] 일시정지 즉시 보스 영상 추적 rAF 취소 (숨김·초기화면에서도 동일)
           pauseOverlay.classList.remove('hidden');
           pauseBtn.textContent = '▶️';
           try { bgmEl.pause(); } catch (_) {}
@@ -5727,6 +5758,12 @@
           if (actionVideoOnDone && actionVideo.style.opacity === '1') {
             actionVideoTimeout = setTimeout(actionVideoOnDone, Math.max(200, actionVideoDeadline - performance.now()));
             try { const ap = actionVideo.play(); if (ap && ap.catch) ap.catch(() => {}); } catch (_) {}
+            // [v50] 재개: 멈췄던 보스 영상 추적 rAF 를 정확히 1개만 다시 시작 (기존 핸들이 있으면 먼저 취소 — 중복 루프 0)
+            if (actionVideoPlaying && actionVideoAlign && actionVideoAlign.hasTrack) {
+              actionVideoTrackStartAt += delta;
+              cancelVideoTrackRaf();
+              actionVideoTrackRaf = requestAnimationFrame(stepBossVideoTrack);
+            }
           }
           if (!globalMuted) { try { bgmEl.play().catch(() => {}); } catch (_) {} }
         }
@@ -5760,6 +5797,7 @@
         stopActionVideo();
         resetActionVideoElement();   // [성능 최적화] 전투 영상 소스 정리
         cancelStageLoad(); cleanupStagePreloadVideos();   // [보스 로딩 오버레이] 로딩·프리로드 비디오 정리
+        releaseVideoPreloadsKeep(stageHeroVideoKeys());   // [v50] 초기화면 복귀: 보스 영상 blob 즉시 해제 (현재 영웅만 상주)
         phase = 'IDLE';
         lastResult = null;
         clearGroggy();   // [v41] 홈 복귀 시 그로기 정리
@@ -5787,7 +5825,8 @@
       bindTap(document.getElementById('retryBtn'), () => { AudioFX.ensure(); startStage(stageIdx); });
       bindTap(document.getElementById('nextStageBtn'), () => { AudioFX.ensure(); startStage(stageIdx + 1); });
       bindTap(document.getElementById('menuBtn'), () => {
-        clearTimers(); clearQte(); stopActionVideo(); phase = 'IDLE';
+        clearTimers(); clearQte(); stopActionVideo(); resetActionVideoElement(); phase = 'IDLE';
+        releaseVideoPreloadsKeep(stageHeroVideoKeys());   // [v50] 결과 화면 → 초기화면: 보스 영상 blob 즉시 해제 (현재 영웅만 상주)
         lastResult = null;
         clearGroggy();   // [v41] 결과 화면 → 초기화면 시 그로기 정리
         resetGuardSync();
