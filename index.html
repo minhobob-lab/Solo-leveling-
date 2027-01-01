@@ -2739,46 +2739,46 @@
       let currentDiffKey = 'normal';
       let currentDiff = DIFFS.normal;
 
-      // 주인공 고유 스킬 6종 (원작 웹툰 반영, 스킬별 고유 고정 오른손 좌표!)
+      // 주인공 고유 스킬 6종 (원작 웹툰 반영, 스킬별 고유 고정 오른손 좌표!) · [v47] 성진우·차해인 14종 스킬 피해 ×3 (dmg 76~310 → 228~930)
       const HERO_SKILLS = [
-        { id: 'hero-skill', name: '질주 · 단검 찌르기', cost: 30, count: 3, inputMs: 3600, dmg: 76, color: '#22d3ee',
+        { id: 'hero-skill', name: '질주 · 단검 찌르기', cost: 30, count: 3, inputMs: 3600, dmg: 228, color: '#22d3ee',
           pts: [[64, 34], [82, 50], [66, 68]] },
-        { id: 'hero-sk-ruler', name: '지배자의 손길', cost: 50, count: 4, inputMs: 4200, dmg: 116, color: '#38bdf8',
+        { id: 'hero-sk-ruler', name: '지배자의 손길', cost: 50, count: 4, inputMs: 4200, dmg: 348, color: '#38bdf8',
           pts: [[62, 30], [84, 36], [64, 66], [84, 64]] },
-        { id: 'hero-sk-throw', name: '연속 단검 투척', cost: 65, count: 4, inputMs: 4000, dmg: 138, color: '#a855f7',
+        { id: 'hero-sk-throw', name: '연속 단검 투척', cost: 65, count: 4, inputMs: 4000, dmg: 414, color: '#a855f7',
           pts: [[84, 28], [62, 46], [86, 56], [64, 72]] },
-        { id: 'hero-sk-exchange', name: '그림자 교환', cost: 75, count: 4, inputMs: 4100, dmg: 130, heal: 28, color: '#818cf8',
+        { id: 'hero-sk-exchange', name: '그림자 교환', cost: 75, count: 4, inputMs: 4100, dmg: 390, heal: 28, color: '#818cf8',
           pts: [[60, 68], [84, 32], [60, 32], [84, 68]] },
-        { id: 'hero-sk-fear', name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f472b6',
+        { id: 'hero-sk-fear', name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 510, drainBossSp: 45, color: '#f472b6',
           pts: [[73, 26], [60, 46], [86, 46], [64, 70], [82, 70]] },
-        { id: 'hero-sk-arise', name: '일어나라! 그림자 군단', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#c084fc', isArise: true,
+        { id: 'hero-sk-arise', name: '일어나라! 그림자 군단', cost: 100, count: 5, inputMs: 4800, dmg: 660, color: '#c084fc', isArise: true,
           pts: [[60, 28], [86, 30], [73, 49], [60, 70], [86, 68]] },
-        // [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 영체화 (기력 130 · 피해 310 · 6버튼 · 5초 각성 버프)
-        { id: 'hero-sk-manifestation', name: '영체화', cost: 130, count: 6, inputMs: 5200, dmg: 310, color: '#c084fc', isArise: true, isMonarchUlt: true, ultType: 'manifestation',
-          descKo: '영체화 — 기력 130 · 피해 310 · 6버튼 · 5초간 모든 공격·스킬 치명타 +40% & 피해 +25%',
-          descEn: 'Shadow Manifestation — Energy 130 · DMG 310 · 6 buttons · 5s: all attacks & skills crit +40% & damage +25%',
+        // [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 영체화 (기력 130 · 피해 930 · 6버튼 · 5초 각성 버프)   // [v47] 피해 ×3
+        { id: 'hero-sk-manifestation', name: '영체화', cost: 130, count: 6, inputMs: 5200, dmg: 930, color: '#c084fc', isArise: true, isMonarchUlt: true, ultType: 'manifestation',
+          descKo: '영체화 — 기력 130 · 피해 930 · 6버튼 · 5초간 모든 공격·스킬 치명타 +40% & 피해 +25%',
+          descEn: 'Shadow Manifestation — Energy 130 · DMG 930 · 6 buttons · 5s: all attacks & skills crit +40% & damage +25%',
           pts: [[73, 21], [60, 40], [60, 72], [86, 72], [86, 40], [73, 54]] }
       ];
 
       // ===== [차해인] 신규 플레이어블 주인공 — HERO_SKILLS 와 밸런스 1:1 동일 (cost/count/inputMs/dmg/heal/drainBossSp) =====
       // 테마 색상: 황금/진홍 (#fbbf24 · #f59e0b · #fde047 · #fb7185 · #f97316 · #fef08a)
       const CHAEIN_SKILLS = [
-        { id: 'chaein-sk-flash', name: '섬광 돌진', cost: 30, count: 3, inputMs: 3600, dmg: 76, color: '#fbbf24',
+        { id: 'chaein-sk-flash', name: '섬광 돌진', cost: 30, count: 3, inputMs: 3600, dmg: 228, color: '#fbbf24',
           pts: [[59, 66], [73, 48], [86, 30]] },
-        { id: 'chaein-sk-dance', name: '검무(劍舞)', cost: 50, count: 4, inputMs: 4200, dmg: 116, color: '#f59e0b',
+        { id: 'chaein-sk-dance', name: '검무(劍舞)', cost: 50, count: 4, inputMs: 4200, dmg: 348, color: '#f59e0b',
           pts: [[73, 27], [86, 49], [73, 72], [60, 49]] },
-        { id: 'chaein-sk-flurry', name: '연환 베기', cost: 65, count: 4, inputMs: 4000, dmg: 138, color: '#fde047',
+        { id: 'chaein-sk-flurry', name: '연환 베기', cost: 65, count: 4, inputMs: 4000, dmg: 414, color: '#fde047',
           pts: [[60, 70], [86, 58], [60, 42], [86, 28]] },
-        { id: 'chaein-sk-waltz', name: '검의 춤 · 회피 일섬', cost: 75, count: 4, inputMs: 4100, dmg: 130, heal: 28, color: '#fb7185',
+        { id: 'chaein-sk-waltz', name: '검의 춤 · 회피 일섬', cost: 75, count: 4, inputMs: 4100, dmg: 390, heal: 28, color: '#fb7185',
           pts: [[85, 70], [62, 60], [62, 38], [85, 28]] },
-        { id: 'chaein-sk-break', name: '빛의 검기 · 파갑', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f97316',
+        { id: 'chaein-sk-break', name: '빛의 검기 · 파갑', cost: 90, count: 5, inputMs: 4600, dmg: 510, drainBossSp: 45, color: '#f97316',
           pts: [[73, 49], [73, 26], [86, 49], [73, 72], [60, 49]] },
-        { id: 'chaein-sk-light', name: '빛의 비(光雨)', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#fef08a', isArise: true,
+        { id: 'chaein-sk-light', name: '빛의 비(光雨)', cost: 100, count: 5, inputMs: 4800, dmg: 660, color: '#fef08a', isArise: true,
           pts: [[60, 27], [73, 52], [86, 27], [65, 70], [81, 70]] },
-        // [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 종언의 빛 (기력 130 · 피해 310 · 6버튼 · 5초 낙인 디버프 · 성진우와 다른 전용 배치)
-        { id: 'chaein-sk-endlight', name: '종언의 빛', cost: 130, count: 6, inputMs: 5200, dmg: 310, color: '#fde047', isArise: true, isMonarchUlt: true, ultType: 'brand',
-          descKo: '종언의 빛 — 기력 130 · 피해 310 · 6버튼 · 5초간 낙인: 보스가 받는 피해 +25% & 치명타 +30%',
-          descEn: 'Light of the End — Energy 130 · DMG 310 · 6 buttons · 5s Branded: boss takes +25% damage & crit +30%',
+        // [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 종언의 빛 (기력 130 · 피해 930 · 6버튼 · 5초 낙인 디버프 · 성진우와 다른 전용 배치)   // [v47] 피해 ×3
+        { id: 'chaein-sk-endlight', name: '종언의 빛', cost: 130, count: 6, inputMs: 5200, dmg: 930, color: '#fde047', isArise: true, isMonarchUlt: true, ultType: 'brand',
+          descKo: '종언의 빛 — 기력 130 · 피해 930 · 6버튼 · 5초간 낙인: 보스가 받는 피해 +25% & 치명타 +30%',
+          descEn: 'Light of the End — Energy 130 · DMG 930 · 6 buttons · 5s Branded: boss takes +25% damage & crit +30%',
           pts: [[73, 22], [60, 36], [86, 36], [73, 50], [60, 64], [73, 77]] }
       ];
       const CHAEIN_BTN_KO = ['섬광 돌진 (3)', '검무 (4)', '연환 베기 (4)', '검의 춤 (4·회복)', '빛의 검기 (5)', '빛의 비 (5)', '종언의 빛 (6)'];
@@ -4783,7 +4783,7 @@
 
         if (kind === 'ATK') {
           if (hit) {
-            const atk = rpgBasicAttack(28 + Math.min(18, combo * 2));   // [v42] 근력·이그리트·라칸 치명타
+            const atk = rpgBasicAttack(56 + Math.min(36, combo * 4));   // [v47] 일반 평타 ×2 (기존 28 + Math.min(18, combo*2)) · [v42] 근력·이그리트·라칸 치명타
             const dmg = atk.dmg;
             bossHp -= dmg;
             rpgBossHitThisStage = true;
@@ -5683,8 +5683,8 @@
       // ============================================================
       // [v43] 그림자 군주(Lv.30+) 전용 필살기 — 최대 기력 150 · 영체화(각성 버프) / 종언의 빛(낙인 디버프)
       //   · 최대 기력: Lv.30+(그림자 군주) 150 · 그 외 100  → getHeroMaxSp(heroId)
-      //   · 7번째 스킬: 성진우 '영체화'(hero-sk-manifestation · 기력 130 · 피해 310 · 6버튼)
-      //                 차해인 '종언의 빛'(chaein-sk-endlight · 기력 130 · 피해 310 · 6버튼)
+      //   · 7번째 스킬: 성진우 '영체화'(hero-sk-manifestation · 기력 130 · 피해 930 · 6버튼)
+      //                 차해인 '종언의 빛'(chaein-sk-endlight · 기력 130 · 피해 930 · 6버튼)
       //   · 발동 후 5초: 영체화 = 모든 공격·스킬 치명타 +40% & 피해 +25%
       //                  낙인   = 보스가 받는 모든 피해 +25% & 치명타 +30%
       //   · 전투 루프 추가 비용 최소: 상태 1개(v43MonarchFx) + 시간 비교만 (60fps 유지)
