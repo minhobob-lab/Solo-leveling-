@@ -915,6 +915,294 @@
       100% { transform: translate3d(0, 0, 0); }
     }
     html[lang="en"] #groggyBanner { font-size: clamp(22px, 6.4vw, 46px); letter-spacing: 0.02em; }
+    
+    /* ===== [v42] 성장형 RPG — 영웅별 레벨/EXP · 스탯 4종+설명 팝업 · 그림자 추출/장착 ===== */
+    /* 60fps: 키프레임/트랜지션은 transform·opacity 위주 (무거운 필터 효과 추가 0) */
+    /* 1) 초기화면 1줄 성장 바 — [랭크 · Lv · EXP 바] [스탯 +미배분 배지] [그림자 해금/10] */
+    #rpgBar {
+      display: flex; align-items: stretch; justify-content: center; gap: 4px;
+      width: min(94vw, 372px); margin: 0; flex-wrap: nowrap;
+    }
+    .rpg-seg {
+      display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden;
+      padding: 4px 8px; border-radius: 10px;
+      border: 1.5px solid rgba(100,116,139,0.6);
+      background: rgba(8, 12, 24, 0.78); color: #e2e8f0;
+      font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 10.5px; font-weight: 800;
+      line-height: 1.1; cursor: pointer; touch-action: manipulation; white-space: nowrap;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45); -webkit-tap-highlight-color: transparent;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .rpg-seg:active { transform: scale(0.97); }
+    .rpg-seg-lv {
+      flex: 1 1 auto; min-width: 0; border-color: rgba(250, 204, 21, 0.55);
+      background: linear-gradient(180deg, rgba(66, 32, 6, 0.88), rgba(15, 23, 42, 0.92));
+    }
+    .rpg-seg-stats, .rpg-seg-shadows { flex: 0 0 auto; }
+    .rpg-seg-pt-on { border-color: #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+    .rpg-rank { font-size: 11px; font-weight: 900; color: #fde047; text-shadow: 0 0 8px rgba(250, 204, 21, 0.7); flex: 0 0 auto; }
+    .rpg-lv { font-size: 10.5px; font-weight: 800; color: #f8fafc; flex: 0 0 auto; }
+    .rpg-exp-track {
+      position: relative; flex: 1 1 auto; min-width: 26px; height: 6px; border-radius: 999px; overflow: hidden;
+      background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .rpg-exp-track-lg { min-width: 56px; height: 8px; }
+    .rpg-exp-fill {
+      position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4, #a855f7);
+      transform-origin: left center; transform: scaleX(0);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform;
+    }
+    .rpg-exp-txt { font-size: 9.5px; font-weight: 700; color: #cbd5e1; flex: 0 0 auto; }
+    .rpg-badge {
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+      background: linear-gradient(180deg, #fde047, #f59e0b); color: #1c1917;
+      font-size: 9.5px; font-weight: 900; box-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
+      animation: rpgBadgePulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes rpgBadgePulse { from { transform: scale(1); opacity: 0.92; } to { transform: scale(1.12); opacity: 1; } }
+
+    /* 2) 전투화면 구석 — 장착 그림자 칩 + 보호막 아이콘 (시야 방해 최소) */
+    #battleBuffs {
+      position: absolute; left: 6px; top: 5px; z-index: 24;
+      display: flex; align-items: center; gap: 3px; pointer-events: none; max-width: 80%;
+    }
+    .shield-badge {
+      display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+      padding: 1px 5px 1px 3px; border-radius: 999px;
+      background: rgba(4, 6, 14, 0.72); border: 1px solid rgba(103, 232, 249, 0.8);
+      color: #a5f3fc; font-size: 8.5px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
+    }
+    .shield-badge .shield-ico { font-size: 10px; line-height: 1; }
+    .shadow-chips { display: inline-flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; }
+    .shadow-chip {
+      display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+      padding: 1px 5px; border-radius: 999px;
+      background: rgba(8, 12, 24, 0.74); border: 1px solid rgba(168, 85, 247, 0.7);
+      color: #e9d5ff; font-size: 8.5px; font-weight: 800; line-height: 1.25; white-space: nowrap;
+    }
+
+    /* 3) 스탯 · 그림자 모달 */
+    #rpgModal { z-index: 55; background: rgba(2, 6, 14, 0.82); padding: 10px; }
+    .rpg-modal-box {
+      width: min(96%, 404px); max-height: 94%; min-height: 0; display: flex; flex-direction: column; gap: 6px;
+      padding: 10px 10px 9px; border-radius: 16px; text-align: left;
+      border: 1.5px solid rgba(168, 85, 247, 0.65);
+      background: linear-gradient(180deg, rgba(17, 24, 48, 0.98), rgba(5, 8, 20, 0.98));
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.7), inset 0 0 22px rgba(88, 28, 135, 0.35);
+    }
+    .rpg-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
+    .rpg-modal-title-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .rpg-modal-hero { font-size: 12px; font-weight: 800; color: #67e8f9; white-space: nowrap; }
+    .rpg-modal-title { font-size: 18px; font-weight: 900; color: #f8fafc; white-space: nowrap; }
+    .rpg-close {
+      width: 30px; height: 30px; flex: 0 0 auto; border-radius: 999px; border: 1px solid #475569;
+      background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 900; cursor: pointer; touch-action: manipulation;
+    }
+    .rpg-modal-summary {
+      display: flex; align-items: center; gap: 5px; flex: 0 0 auto; min-width: 0;
+      padding: 5px 7px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(100, 116, 139, 0.45);
+    }
+    .rpg-tabs { display: flex; gap: 4px; flex: 0 0 auto; }
+    .rpg-tab {
+      flex: 1 1 0; padding: 6px 4px; border-radius: 9px; border: 1.5px solid rgba(100, 116, 139, 0.55);
+      background: rgba(15, 23, 42, 0.8); color: #94a3b8;
+      font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 11.5px; font-weight: 900;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .rpg-tab.active {
+      border-color: #a855f7; color: #f5f3ff;
+      background: linear-gradient(180deg, rgba(88, 28, 135, 0.92), rgba(30, 27, 75, 0.92));
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
+    }
+    .rpg-pane {
+      display: flex; flex-direction: column; gap: 5px; min-height: 0; flex: 1 1 auto;
+      overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+    }
+    .rpg-points-row {
+      display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
+      padding: 4px 6px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(100, 116, 139, 0.4);
+    }
+    .rpg-points-txt { flex: 1 1 auto; min-width: 0; font-size: 10.5px; font-weight: 800; color: #cbd5e1; text-align: left; }
+    .rpg-points-num { flex: 0 0 auto; font-size: 14px; font-weight: 900; color: #fde047; }
+    .rpg-mini-btn {
+      flex: 0 0 auto; padding: 5px 9px; border-radius: 8px; border: 1px solid #475569;
+      background: #1e293b; color: #e2e8f0; font-size: 10px; font-weight: 800;
+      cursor: pointer; touch-action: manipulation; font-family: 'Noto Sans KR', system-ui, sans-serif;
+    }
+    .rpg-mini-btn.off { opacity: 0.4; }
+    .rpg-stat-list { display: flex; flex-direction: column; gap: 4px; }
+    .rpg-stat-row {
+      display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+      padding: 5px 5px 5px 6px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(100, 116, 139, 0.42);
+    }
+    .rpg-stat-row.rpg-stat-row-max { border-color: rgba(250, 204, 21, 0.7); }
+    .rpg-stat-info {
+      flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px;
+      padding: 4px 5px; border-radius: 8px; border: 1px dashed rgba(148, 163, 184, 0.45);
+      background: rgba(2, 6, 23, 0.6); color: #e2e8f0;
+      font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 11px; font-weight: 800;
+      text-align: left; cursor: pointer; touch-action: manipulation; white-space: nowrap; overflow: hidden;
+    }
+    .rpg-stat-ico { font-size: 13px; line-height: 1; flex: 0 0 auto; }
+    .rpg-stat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .rpg-stat-abbr { font-size: 8.5px; font-weight: 800; color: #94a3b8; }
+    .rpg-stat-eff { flex: 0 0 auto; min-width: 36px; text-align: right; font-size: 10.5px; font-weight: 900; color: #67e8f9; }
+    .rpg-stat-pts { flex: 0 0 auto; min-width: 32px; text-align: right; font-size: 10px; font-weight: 800; color: #cbd5e1; }
+    .rpg-stat-plus {
+      flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; border: none; padding: 0;
+      background: linear-gradient(180deg, #22d3ee, #3b82f6); color: #020617;
+      font-size: 16px; font-weight: 900; line-height: 1; cursor: pointer; touch-action: manipulation;
+    }
+    .rpg-stat-plus.off { opacity: 0.28; }
+    .rpg-stat-q {
+      flex: 0 0 auto; width: 26px; height: 26px; border-radius: 999px; padding: 0;
+      border: 1.5px solid rgba(250, 204, 21, 0.75); background: rgba(66, 32, 6, 0.8);
+      color: #fde047; font-size: 12px; font-weight: 900; cursor: pointer; touch-action: manipulation;
+    }
+    .rpg-slot-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: 0 0 auto;
+      padding: 4px 7px; border-radius: 9px; font-size: 10.5px; font-weight: 800; color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(100, 116, 139, 0.4);
+    }
+    .rpg-slot-num { color: #e9d5ff; font-weight: 900; }
+    .rpg-shadow-list { display: flex; flex-direction: column; gap: 4px; }
+    .rpg-sh-row {
+      display: flex; align-items: center; gap: 6px; width: 100%; flex: 0 0 auto;
+      padding: 5px 7px; border-radius: 10px; text-align: left;
+      border: 1px solid rgba(100, 116, 139, 0.42); background: rgba(15, 23, 42, 0.82); color: #e2e8f0;
+      cursor: pointer; touch-action: manipulation; font-family: 'Noto Sans KR', system-ui, sans-serif;
+    }
+    .rpg-sh-row.locked { opacity: 0.55; border-style: dashed; background: rgba(15, 23, 42, 0.55); }
+    .rpg-sh-row.equipped {
+      border-color: #a855f7;
+      background: linear-gradient(180deg, rgba(59, 7, 100, 0.9), rgba(15, 23, 42, 0.92));
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.45);
+    }
+    .rpg-sh-ico { flex: 0 0 auto; font-size: 15px; line-height: 1; }
+    .rpg-sh-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .rpg-sh-name { font-size: 11px; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rpg-sh-eff { font-size: 9px; font-weight: 700; color: #cbd5e1; line-height: 1.25; }
+    .rpg-sh-state { flex: 0 0 auto; font-size: 9px; font-weight: 900; color: #c4b5fd; white-space: nowrap; }
+    .rpg-modal-hint { min-height: 12px; flex: 0 0 auto; font-size: 9.5px; font-weight: 700; color: #fda4af; text-align: center; line-height: 1.2; }
+
+    /* 4) 스탯 설명 팝업 (`?` / 스탯 이름 탭) */
+    .rpg-help-back {
+      position: absolute; inset: 0; z-index: 58; display: flex; align-items: center; justify-content: center;
+      padding: 14px; background: rgba(2, 6, 14, 0.72);
+    }
+    .rpg-help-box {
+      width: min(92%, 350px); display: flex; flex-direction: column; gap: 7px; padding: 12px;
+      border-radius: 14px; text-align: left;
+      border: 1.5px solid rgba(250, 204, 21, 0.75);
+      background: linear-gradient(180deg, rgba(30, 27, 75, 0.98), rgba(5, 8, 20, 0.98));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 22px rgba(250, 204, 21, 0.28);
+    }
+    .rpg-help-head { display: flex; align-items: center; gap: 6px; }
+    .rpg-help-icon { font-size: 20px; line-height: 1; }
+    .rpg-help-title { font-size: 15px; font-weight: 900; color: #fde047; }
+    .rpg-help-brief { font-size: 11.5px; font-weight: 700; color: #e2e8f0; line-height: 1.45; word-break: keep-all; }
+    .rpg-help-rows { display: flex; flex-direction: column; gap: 4px; }
+    .rpg-help-row {
+      display: flex; align-items: flex-start; gap: 6px; padding: 5px 6px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(100, 116, 139, 0.4);
+    }
+    .rpg-help-lbl { flex: 0 0 auto; min-width: 66px; font-size: 9.5px; font-weight: 800; color: #94a3b8; line-height: 1.35; padding-top: 1px; }
+    .rpg-help-val { flex: 1 1 auto; min-width: 0; font-size: 10.5px; font-weight: 800; color: #f8fafc; line-height: 1.4; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+    .rpg-help-now .rpg-help-val { color: #67e8f9; }
+    #rpgHelpClose { align-self: center; padding: 8px 24px; font-size: 14px; }
+
+    /* 5) 결과창 EXP/레벨업/랭크 승급/그림자 추출 */
+    .result-rpg {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      width: min(94vw, 380px); padding: 6px 8px; border-radius: 11px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(100, 116, 139, 0.5);
+    }
+    .result-exp-row { display: flex; align-items: center; gap: 5px; width: 100%; }
+    .result-exp-gain { flex: 0 0 auto; font-size: 11px; font-weight: 900; color: #fde047; white-space: nowrap; }
+    .result-levelup {
+      padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #f59e0b, #fde047); color: #1c1917;
+      animation: rpgPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .result-rankup {
+      padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 900;
+      background: linear-gradient(90deg, #7c3aed, #c084fc); color: #ffffff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+      animation: rpgPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .result-shadow {
+      padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 900;
+      background: linear-gradient(90deg, #1e1b4b, #4c1d95); border: 1px solid rgba(168, 85, 247, 0.7);
+      color: #e9d5ff; box-shadow: 0 0 12px rgba(124, 58, 237, 0.55);
+      animation: rpgPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes rpgPop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .result-stat-btn { padding: 5px 14px; font-size: 11px; margin-top: 1px; }
+    .result-stat-btn.pt-on {
+      border-color: #facc15; color: #fef08a;
+      background: linear-gradient(180deg, #422006, #1e293b); box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+    }
+
+    /* 치명타(라칸) 팝업 */
+    .sfx-pop.crit-pop {
+      font-size: 27px; letter-spacing: 0.02em; color: #fde047;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.95), 0 2px 0 rgba(69, 26, 3, 0.9);
+      animation: critPop 0.66s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes critPop {
+      0% { transform: translate(-50%, -50%) scale(0.4) rotate(-6deg); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.28) rotate(2deg); opacity: 1; }
+      100% { transform: translate(-50%, -130%) scale(1.02) rotate(0deg); opacity: 0; }
+    }
+
+    /* EN 폭 보정 */
+    html[lang="en"] .rpg-rank { font-size: 10px; letter-spacing: -0.01em; }
+    html[lang="en"] .rpg-lv { font-size: 10px; }
+    html[lang="en"] .rpg-seg { font-size: 9.5px; padding: 4px 6px; gap: 3px; }
+    html[lang="en"] .rpg-stat-info { font-size: 10px; }
+    html[lang="en"] .result-levelup, html[lang="en"] .result-rankup, html[lang="en"] .result-shadow { font-size: 10px; }
+
+    /* 가로모드(낮은 높이) 컴팩트 */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #rpgBar { margin: 0; gap: 3px; }
+      .rpg-seg { padding: 2px 6px; font-size: 9.5px; border-radius: 8px; }
+      .rpg-rank { font-size: 10px; }
+      .rpg-lv { font-size: 9.5px; }
+      .rpg-modal-box { width: min(74%, 430px); max-height: 96%; padding: 6px 8px; gap: 4px; border-radius: 12px; }
+      .rpg-modal-title { font-size: 15px; }
+      .rpg-close { width: 26px; height: 26px; }
+      .rpg-tab { padding: 4px 3px; font-size: 10.5px; }
+      .rpg-stat-row { padding: 3px 4px; gap: 3px; }
+      .rpg-stat-plus { width: 24px; height: 24px; font-size: 14px; }
+      .rpg-stat-q { width: 23px; height: 23px; font-size: 11px; }
+      .rpg-sh-row { padding: 3px 6px; }
+      .rpg-sh-ico { font-size: 13px; }
+      .rpg-sh-name { font-size: 10px; }
+      .rpg-sh-eff { font-size: 8.5px; }
+      .rpg-help-box { padding: 8px 10px; gap: 5px; }
+      .rpg-help-icon { font-size: 17px; }
+      .rpg-help-title { font-size: 13.5px; }
+      .rpg-help-brief { font-size: 10.5px; }
+      .rpg-help-row { padding: 3px 5px; }
+      #rpgHelpClose { padding: 6px 20px; font-size: 13px; }
+      .result-rpg { gap: 3px; padding: 4px 6px; }
+      .result-levelup, .result-rankup, .result-shadow { padding: 1px 8px; font-size: 10px; }
+      .result-stat-btn { padding: 4px 12px; }
+      .shadow-chip, .shield-badge { font-size: 8px; padding: 1px 4px; }
+    }
+    @media (max-width: 350px) {
+      .rpg-seg { padding: 4px 5px; font-size: 9.5px; gap: 3px; }
+      .rpg-rank { font-size: 10px; }
+      .rpg-stat-eff { min-width: 30px; font-size: 9.5px; }
+      .rpg-stat-pts { min-width: 28px; font-size: 9.5px; }
+    }
+
   </style>
 </head>
 <body>
@@ -959,6 +1247,10 @@
       </div>
       <div class="zone-hint zone-left" id="zoneHintLeft">왼손 : 방어 / 회피</div>
       <div class="zone-hint zone-right" id="zoneHintRight">오른손 : 공격 / 스킬</div>
+      <div id="battleBuffs" class="battle-buffs" aria-hidden="true">
+        <div id="shieldBadge" class="shield-badge hidden"><span class="shield-ico">🛡️</span><span id="shieldBadgeTxt" class="shield-txt">보호막</span></div>
+        <div id="shadowChips" class="shadow-chips hidden"></div>
+      </div>
 
       <div id="cutinLayer"><div id="cutinBanner" class="font-comic hidden">스킬 발동!</div></div>
       <div id="cutsceneLayer" class="hidden">
@@ -1002,6 +1294,20 @@
           <button type="button" id="diffMonarch" class="sub-btn diff-btn" data-diff="monarch">군주(헬)</button>
         </div>
         <div id="heroSelect" class="hero-select" role="group"></div>
+        <div id="rpgBar" class="rpg-bar" role="group" aria-label="영웅 성장">
+          <button type="button" id="rpgBarLv" class="rpg-seg rpg-seg-lv">
+            <span id="rpgBarRank" class="rpg-rank">E급</span>
+            <span id="rpgBarLvTxt" class="rpg-lv">Lv.1</span>
+            <span class="rpg-exp-track"><span id="rpgBarExpFill" class="rpg-exp-fill"></span></span>
+          </button>
+          <button type="button" id="rpgBarStats" class="rpg-seg rpg-seg-stats">
+            <span id="rpgBarStatsTxt" class="rpg-seg-txt">스탯</span>
+            <span id="rpgBarStatBadge" class="rpg-badge hidden">+0</span>
+          </button>
+          <button type="button" id="rpgBarShadows" class="rpg-seg rpg-seg-shadows">
+            <span id="rpgBarShadowsTxt" class="rpg-seg-txt">그림자 0/10</span>
+          </button>
+        </div>
         <button id="startBtn" type="button" class="primary-btn font-comic">레이드 시작</button>
         <div id="bossSelect" aria-label="클리어한 보스 선택">
           <div id="bossSelectNote">보스를 클리어하면 여기서 바로 재도전할 수 있어요!</div>
@@ -1016,6 +1322,18 @@
         <div id="resultTitle" class="font-comic glow-cyan" style="font-size:clamp(26px,6vw,42px);">보스 격파!</div>
         <div id="resultRank" class="font-comic glow-amber" style="font-size:22px;color:#fde047;">RANK : S</div>
         <div id="resultDesc" style="font-size:12.5px;color:#cbd5e1;max-width:400px;"></div>
+        <div id="resultRpg" class="result-rpg hidden">
+          <div class="result-exp-row">
+            <span id="resultExpGain" class="result-exp-gain">+0 EXP</span>
+            <span id="resultLvTxt" class="rpg-lv">Lv.1</span>
+            <span class="rpg-exp-track rpg-exp-track-lg"><span id="resultExpFill" class="rpg-exp-fill"></span></span>
+            <span id="resultExpTxt" class="rpg-exp-txt">0 / 120</span>
+          </div>
+          <div id="resultLevelUp" class="result-levelup hidden">LEVEL UP! 스탯 +2</div>
+          <div id="resultRankUp" class="result-rankup hidden"></div>
+          <div id="resultShadow" class="result-shadow hidden"></div>
+          <button type="button" id="resultStatBtn" class="sub-btn result-stat-btn">스탯 찍기</button>
+        </div>
         <div class="stage-row">
           <button id="retryBtn" type="button" class="sub-btn">다시 도전</button>
           <button id="menuBtn" type="button" class="sub-btn">초기화면</button>
@@ -1035,6 +1353,138 @@
           <button type="button" id="langBtnKoP" class="lang-btn active" data-lang="ko" aria-pressed="true">KO</button>
           <span class="lang-divider" aria-hidden="true"></span>
           <button type="button" id="langBtnEnP" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+      <!-- [v42] 성장(스탯·그림자) 모달 -->
+      <div id="rpgModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rpgModalTitle">
+        <div id="rpgModalBox" class="rpg-modal-box">
+          <div class="rpg-modal-head">
+            <div class="rpg-modal-title-wrap">
+              <span id="rpgModalHero" class="rpg-modal-hero">성진우</span>
+              <span id="rpgModalTitle" class="rpg-modal-title font-comic">성장</span>
+            </div>
+            <button type="button" id="rpgModalClose" class="rpg-close" aria-label="닫기">✕</button>
+          </div>
+          <div class="rpg-modal-summary">
+            <span id="rpgModalRank" class="rpg-rank">E급</span>
+            <span id="rpgModalLv" class="rpg-lv">Lv.1</span>
+            <span class="rpg-exp-track rpg-exp-track-lg"><span id="rpgModalExpFill" class="rpg-exp-fill"></span></span>
+            <span id="rpgModalExpTxt" class="rpg-exp-txt">0 / 120</span>
+          </div>
+          <div class="rpg-tabs" role="tablist">
+            <button type="button" id="rpgTabStats" class="rpg-tab active" role="tab">스탯</button>
+            <button type="button" id="rpgTabShadows" class="rpg-tab" role="tab">그림자</button>
+          </div>
+          <div id="rpgStatsPane" class="rpg-pane">
+            <div class="rpg-points-row">
+              <span id="rpgPointsTxt" class="rpg-points-txt">남은 스탯 포인트</span>
+              <span id="rpgPointsNum" class="rpg-points-num">0</span>
+              <button type="button" id="rpgResetBtn" class="rpg-mini-btn">초기화</button>
+            </div>
+            <div id="rpgStatList" class="rpg-stat-list">
+              <div id="rpgRow_str" class="rpg-stat-row" data-stat="str">
+                <button type="button" id="rpgName_str" class="rpg-stat-info"><span class="rpg-stat-ico">⚔️</span><span class="rpg-stat-name"><span id="rpgNameTxt_str">근력</span> <span class="rpg-stat-abbr">STR</span></span></button>
+                <span id="rpgEff_str" class="rpg-stat-eff">+0</span>
+                <span id="rpgPts_str" class="rpg-stat-pts">0/25</span>
+                <button type="button" id="rpgPlus_str" class="rpg-stat-plus">+</button>
+                <button type="button" id="rpgQ_str" class="rpg-stat-q">?</button>
+              </div>
+              <div id="rpgRow_vit" class="rpg-stat-row" data-stat="vit">
+                <button type="button" id="rpgName_vit" class="rpg-stat-info"><span class="rpg-stat-ico">❤️</span><span class="rpg-stat-name"><span id="rpgNameTxt_vit">체력</span> <span class="rpg-stat-abbr">VIT</span></span></button>
+                <span id="rpgEff_vit" class="rpg-stat-eff">+0</span>
+                <span id="rpgPts_vit" class="rpg-stat-pts">0/25</span>
+                <button type="button" id="rpgPlus_vit" class="rpg-stat-plus">+</button>
+                <button type="button" id="rpgQ_vit" class="rpg-stat-q">?</button>
+              </div>
+              <div id="rpgRow_agi" class="rpg-stat-row" data-stat="agi">
+                <button type="button" id="rpgName_agi" class="rpg-stat-info"><span class="rpg-stat-ico">💨</span><span class="rpg-stat-name"><span id="rpgNameTxt_agi">민첩</span> <span class="rpg-stat-abbr">AGI</span></span></button>
+                <span id="rpgEff_agi" class="rpg-stat-eff">+0</span>
+                <span id="rpgPts_agi" class="rpg-stat-pts">0/25</span>
+                <button type="button" id="rpgPlus_agi" class="rpg-stat-plus">+</button>
+                <button type="button" id="rpgQ_agi" class="rpg-stat-q">?</button>
+              </div>
+              <div id="rpgRow_int" class="rpg-stat-row" data-stat="int">
+                <button type="button" id="rpgName_int" class="rpg-stat-info"><span class="rpg-stat-ico">🔮</span><span class="rpg-stat-name"><span id="rpgNameTxt_int">지능</span> <span class="rpg-stat-abbr">INT</span></span></button>
+                <span id="rpgEff_int" class="rpg-stat-eff">+0</span>
+                <span id="rpgPts_int" class="rpg-stat-pts">0/25</span>
+                <button type="button" id="rpgPlus_int" class="rpg-stat-plus">+</button>
+                <button type="button" id="rpgQ_int" class="rpg-stat-q">?</button>
+              </div>
+            </div>
+          </div>
+          <div id="rpgShadowsPane" class="rpg-pane hidden">
+            <div class="rpg-slot-row"><span id="rpgSlotTxt" class="rpg-slot-txt">장착 슬롯</span><span id="rpgSlotNum" class="rpg-slot-num">0/1</span></div>
+            <div id="rpgShadowList" class="rpg-shadow-list">
+              <button type="button" id="rpgSh_statue" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">🗿</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_statue" class="rpg-sh-name">???</span><span id="rpgShEff_statue" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_statue" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_kasaka" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">🐍</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_kasaka" class="rpg-sh-name">???</span><span id="rpgShEff_kasaka" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_kasaka" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_igris" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">⚔️</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_igris" class="rpg-sh-name">???</span><span id="rpgShEff_igris" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_igris" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_baruka" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">❄️</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_baruka" class="rpg-sh-name">???</span><span id="rpgShEff_baruka" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_baruka" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_baran" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">⚡</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_baran" class="rpg-sh-name">???</span><span id="rpgShEff_baran" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_baran" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_kargalgan" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">🔥</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_kargalgan" class="rpg-sh-name">???</span><span id="rpgShEff_kargalgan" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_kargalgan" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_beru" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">🐜</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_beru" class="rpg-sh-name">???</span><span id="rpgShEff_beru" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_beru" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_hwang" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">👊</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_hwang" class="rpg-sh-name">???</span><span id="rpgShEff_hwang" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_hwang" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_sillad" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">🧊</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_sillad" class="rpg-sh-name">???</span><span id="rpgShEff_sillad" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_sillad" class="rpg-sh-state"></span>
+              </button>
+              <button type="button" id="rpgSh_rakan" class="rpg-sh-row locked">
+                <span class="rpg-sh-ico">🐺</span>
+                <span class="rpg-sh-txt"><span id="rpgShName_rakan" class="rpg-sh-name">???</span><span id="rpgShEff_rakan" class="rpg-sh-eff"></span></span>
+                <span id="rpgShState_rakan" class="rpg-sh-state"></span>
+              </button>
+            </div>
+          </div>
+          <div id="rpgModalHint" class="rpg-modal-hint" aria-live="polite"></div>
+        </div>
+      </div>
+      <!-- [v42] 스탯 설명 팝업 (`?` 버튼 / 스탯 이름 탭) -->
+      <div id="rpgHelp" class="rpg-help-back hidden" role="dialog" aria-modal="true" aria-labelledby="rpgHelpTitle">
+        <div id="rpgHelpBox" class="rpg-help-box">
+          <div class="rpg-help-head">
+            <span id="rpgHelpIcon" class="rpg-help-icon">⚔️</span>
+            <span id="rpgHelpTitle" class="rpg-help-title">근력 (STR)</span>
+          </div>
+          <div id="rpgHelpBrief" class="rpg-help-brief"></div>
+          <div class="rpg-help-rows">
+            <div class="rpg-help-row"><span id="rpgHelpPerLbl" class="rpg-help-lbl">포인트당 효과</span><span id="rpgHelpPer" class="rpg-help-val"></span></div>
+            <div class="rpg-help-row"><span id="rpgHelpCapLbl" class="rpg-help-lbl">상한</span><span id="rpgHelpCap" class="rpg-help-val"></span></div>
+            <div class="rpg-help-row rpg-help-now"><span id="rpgHelpNowLbl" class="rpg-help-lbl">현재 적용</span><span id="rpgHelpNow" class="rpg-help-val"></span></div>
+            <div class="rpg-help-row hidden" id="rpgHelpShadowRow"><span id="rpgHelpShadowLbl" class="rpg-help-lbl">그림자 보너스</span><span id="rpgHelpShadow" class="rpg-help-val"></span></div>
+          </div>
+          <button type="button" id="rpgHelpClose" class="primary-btn rpg-help-close font-comic">닫기</button>
         </div>
       </div>
     </main>
@@ -1840,7 +2290,7 @@
         return t('기억한 순서대로 터치! ({n}/{total}) · {sec}초', { n: activeSeq.nextIdx + 1, total: activeSeq.total, sec: remain });
       }
       function quickBtnHTML(isDef) {
-        const sec = (currentDiff.quickMs / 1000).toFixed(2).replace(/\.00$/, '');
+        const sec = (rpgQuickMs(currentDiff.quickMs) / 1000).toFixed(2).replace(/\.00$/, '');   // [v42] 민첩(AGI) 반영 버튼 여유 시간
         // [v41] 방어/회피 버튼에만 PERFECT 목표 원(.parry-target) — 수축 링(.quick-ring)이 여기 겹치면 PERFECT
         return `${isDef ? '<div class="parry-target"></div>' : ''}<div class="quick-ring" style="color:${isDef ? '#f43f5e' : '#22d3ee'}"></div>
           <span class="k-label">${t('{sec}초!', { sec })}</span>
@@ -1860,6 +2310,7 @@
           document.getElementById('resultRank').textContent = `BEST COMBO : ${bestCombo}`;
           document.getElementById('resultDesc').textContent = t('{stage}에게 쓰러졌습니다. 다시 도전하세요!', { stage: dispStageName(stage) });
         }
+        renderResultRpg();   // [v42] +EXP · EXP 바 · LEVEL UP · 랭크 승급 · 그림자 추출 · [스탯 찍기]
       }
       function updateSkillButtons() {
         const h = heroDef();
@@ -1960,6 +2411,7 @@
         }
         const ro = document.getElementById('resultOverlay');
         if (lastResult && ro && !ro.classList.contains('hidden')) applyResultText();
+        rpgOnLanguageChanged();   // [v42] 랭크·스탯·그림자·설명 팝업·전투 칩 즉시 재번역
         if (phase === 'IDLE') say(t('레이드 시작을 누르면 전투가 시작됩니다!'));
       }
       function setLanguage(next) {
@@ -2070,6 +2522,7 @@
         AudioFX.phoneTap();
         hideHeroToast();
         renderHeroSelect();
+        renderRpgHome();   // [v42] 선택 영웅의 랭크·Lv·EXP·스탯·그림자 바 즉시 교체
         updateSkillButtons();
         updateHud();
         showHeroToast(id === 'chaein' ? t('차해인으로 교체!') : t('성진우로 교체!'));
@@ -2136,6 +2589,7 @@
         heroUI.chaein.btn.setAttribute('aria-label', unlocked ? t(ch.nameKey) : lockedTxt);
         if (heroUI.chaein.img.style) heroUI.chaein.img.style.display = unlocked ? '' : 'none';
         wrap.dataset.hero = currentHero;
+        renderRpgHome();   // [v42] 초기화면 성장 바(랭크·Lv·EXP·스탯·그림자) 동기화
       }
 
       // 보스 10종 (원작 순서 반영 · 체력 2배 · 보스별 고유 스킬 고정 좌표!)
@@ -3879,8 +4333,8 @@
         syncHeroNameUI();
         document.getElementById('stageBadge').textContent = `STAGE ${stageIdx+1}/${STAGES.length} · ${t(currentDiff.label)}`;
         document.getElementById('bossNameHud').textContent = dispBossTag(stage);
-        document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(heroHp))} / ${stage.heroHp}`;
-        document.getElementById('playerHpBar').style.width = `${Math.max(0, heroHp/stage.heroHp*100)}%`;
+        document.getElementById('playerHpText').textContent = `${Math.max(0, Math.round(heroHp))} / ${heroMaxHp}`;   // [v42] 최대 HP = 기본 + 체력·황동수 보너스
+        document.getElementById('playerHpBar').style.width = `${Math.max(0, heroHp/heroMaxHp*100)}%`;
         const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul); document.getElementById('bossHpText').textContent = `${Math.max(0, Math.round(bossHp))} / ${maxBhp}`;
         document.getElementById('bossHpBar').style.width = `${Math.max(0, bossHp/maxBhp*100)}%`;
         document.getElementById('heroSpBar').style.width = `${Math.min(100, heroSp)}%`;
@@ -3927,6 +4381,7 @@
           AudioFX.win(); flash('rgba(168,85,247,0.45)');
           const last = stageIdx >= STAGES.length - 1;
           markBossCleared(stage.id);
+          rpgOnStageCleared();   // [v42] EXP·레벨업·랭크 승급·그림자 추출 정산
           lastResult = { cleared: true };
           applyResultText();
           document.getElementById('nextStageBtn').classList.toggle('hidden', last);
@@ -3939,6 +4394,7 @@
           clearGroggy();   // [v41] 패배 시에도 그로기 정리
           cancelStageLoad(); cleanupStagePreloadVideos();
           clearTimers(); clearQte(); stopActionVideo(); updateHud();
+          rpgOnStageDefeated();   // [v42] 패배 기여 EXP 정산
           lastResult = { cleared: false };
           applyResultText();
           document.getElementById('nextStageBtn').classList.add('hidden');
@@ -3965,10 +4421,10 @@
         btn.innerHTML = quickBtnHTML(isDef);
         qteLayer.appendChild(btn);
 
-        const qDur = currentDiff.quickMs;
+        const qDur = rpgQuickMs(currentDiff.quickMs);   // [v42] 민첩(AGI) — 버튼 여유 시간 +1.5%/pt
         const t0 = performance.now();
         // [v41] 저스트 패링 PERFECT 존: 방어/회피 버튼 수명 마지막 parryMs(240/210/180/150ms) 구간 · 수축 링이 테두리에 닿는 순간부터
-        const perfectMs = isDef ? Math.max(60, Math.min(qDur - 60, currentDiff.parryMs || 200)) : 0;
+        const perfectMs = isDef ? Math.max(60, Math.min(qDur - 60, rpgParryMs(currentDiff.parryMs || 200))) : 0;   // [v42] 민첩 + 바루카(+12%)
         activeQuick = { kind, el: btn, ringEl: btn.querySelector('.quick-ring'), start: t0, dur: qDur, x, y,
           perfectMs, perfectAt: isDef ? t0 + qDur - perfectMs : null,
           perfectStartP: isDef ? Math.max(0.05, 1 - perfectMs / qDur) : 1, perfectZone: false };
@@ -3994,15 +4450,18 @@
 
         if (kind === 'ATK') {
           if (hit) {
-            const dmg = 28 + Math.min(18, combo * 2);
+            const atk = rpgBasicAttack(28 + Math.min(18, combo * 2));   // [v42] 근력·이그리트·라칸 치명타
+            const dmg = atk.dmg;
             bossHp -= dmg;
-            heroSp = Math.min(100, heroSp + 10);
+            rpgBossHitThisStage = true;
+            heroSp = rpgGainSp(10);   // [v42] 지능·카르갈간 반영
             bossCharge = Math.min(100, bossCharge + 22);
-            bossSp = Math.max(0, bossSp - BOSS_STA_ATK_HIT);   // [v41] 일반 공격 성공 → 보스 기력 감소
+            bossSp = Math.max(0, bossSp - rpgBossDrain(BOSS_STA_ATK_HIT));   // [v41] 일반 공격 성공 → 보스 기력 감소 ([v42] 지능·실라드 반영)
             combo++; bestCombo = Math.max(bestCombo, combo);
             heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.44; triggerMotion('hero', 'atk_quick', 0.42, heroDef().hudColor); triggerMotion('boss', 'hit_light', 0.38, '#22d3ee'); doCamPunch(1.045, 7);
             AudioFX.slashHit(); shake(); flash('rgba(34,211,238,0.28)');
             sfx(t('참격! -{dmg}', { dmg }), '#22d3ee', x, y);
+            if (atk.crit) sfx(tl('치명타!', 'CRITICAL!'), '#fde047', x, y, 'crit-pop');   // [v42] 라칸 치명타(1.5×)
             sparks(px, py, '#22d3ee', 40); spawnSlash(px, py, '#22d3ee', -0.65, 240); spawnSlash(px, py, '#c084fc', 0.45, 190); spawnWave(px, py, '#22d3ee', 155, false); doFlash('#22d3ee', 0.24);
           } else {
             combo = 0; misses++;
@@ -4013,10 +4472,10 @@
         } else {
           if (hit) {
             const perfect = isPerfect;
-            heroSp = Math.min(100, heroSp + (perfect ? 18 : 9));        // [v41] PERFECT = 기력 2배(9→18)
+            heroSp = rpgGainSp(perfect ? 18 : 9);        // [v41] PERFECT = 기력 2배(9→18) · [v42] 지능·카르갈간 반영
             bossCharge = Math.min(100, bossCharge + 20);
-            bossSp = Math.max(0, bossSp - (perfect ? BOSS_STA_PARRY : BOSS_STA_DEF_HIT));   // [v41] 보스 기력 감소(PERFECT -15 · 일반 -3)
-            if (perfect) heroHp = Math.min(stage.heroHp, heroHp + PARRY_HEAL);              // [v41] PERFECT 체력 소량 회복(+7, 최대 체력 상한)
+            bossSp = Math.max(0, bossSp - rpgBossDrain(perfect ? BOSS_STA_PARRY : BOSS_STA_DEF_HIT));   // [v41] 보스 기력 감소(PERFECT -15 · 일반 -3) · [v42] 지능·실라드 반영
+            if (perfect) heroHp = Math.min(heroMaxHp, heroHp + PARRY_HEAL);              // [v41] PERFECT 체력 소량 회복(+7, 최대 체력 상한)
             combo++; bestCombo = Math.max(bestCombo, combo);
             const isEvade = Math.random() < 0.5;
             heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'atk'; poseTimer = 0.48;
@@ -4046,7 +4505,7 @@
               safeVibrate([16]);   // [v41] 일반 막기/회피 가벼운 단발 진동
             }
           } else {
-            const bdm = Math.round(stage.bossDmg * currentDiff.bossDmgMul); heroHp -= bdm;
+            const bdm = rpgTakeDamage(Math.round(stage.bossDmg * currentDiff.bossDmgMul)); heroHp -= bdm;   // [v42] 카사카 -8% · 석상 첫 피격 -30%
             combo = 0; misses++;
             heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.50; triggerMotion('hero', 'hit_heavy', 0.48, '#f43f5e'); triggerMotion('boss', 'atk_quick', 0.46, '#f43f5e'); doCamPunch(1.05, 11, 0.04);
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.45)');
@@ -4242,9 +4701,11 @@
             const applyBossImpact = () => {
               if (bossImpactDone || phase === 'ENDED') return;
               bossImpactDone = true;
-              bossHp -= skill.dmg;
-              if (skill.heal) { heroHp = Math.min(stage.heroHp, heroHp + skill.heal); }
-              if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - skill.drainBossSp); }   // [v41] 보스 기력(스태미나) -45
+              const sdm = rpgSkillDamage(skill.dmg);   // [v42] 근력·바란·라칸 치명타
+              bossHp -= sdm.dmg;
+              rpgBossHitThisStage = true;
+              if (skill.heal) { heroHp = Math.min(heroMaxHp, heroHp + skill.heal); }
+              if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - rpgBossDrain(skill.drainBossSp)); }   // [v41] 보스 기력(스태미나) -45 · [v42] 지능·실라드 반영
               combo += skill.count; bestCombo = Math.max(bestCombo, combo);
               // [웹툰 컷인] 공격은 영상에서 끝났다 — 성진우는 여운 자세로 자연스럽게 idle 복귀 (hero-atk·skill_atk 중복 공격 모션 제거)
               heroPose = 'idle'; heroMot.type = 'idle';
@@ -4252,7 +4713,8 @@
               triggerMotion('boss', 'hit_heavy', 0.72, skill.color);
               doCamPunch(1.095, 14, 0.068);
               AudioFX.slashHit(); AudioFX.skillImpact(skill.isArise ? 1.15 : 1); stageTremor(skill.isArise ? 'ult' : 'hero'); flash('rgba(192,132,252,0.5)');   // [v38] 스킬 적중 웅장 피격음 + 전투화면 울림 (궁극기는 더 묵직)
-              sfx(`${trSkill(skill.name)}! -${skill.dmg}`, '#e879f9', 68, 36);
+              sfx(`${trSkill(skill.name)}! -${sdm.dmg}`, '#e879f9', 68, 36);
+              if (sdm.crit) sfx(tl('치명타!', 'CRITICAL!'), '#fde047', 68, 30, 'crit-pop');   // [v42] 라칸 치명타(1.5×)
               sparks(cw * 0.74, ch * 0.5, skill.color, 72);
               spawnSlash(cw*0.72, ch*0.48, skill.color, -0.5, 330);
               spawnSlash(cw*0.72, ch*0.48, '#ffffff', 0.55, 270);
@@ -4294,7 +4756,8 @@
             guardImpactDone = true;
             stopHeroGuardAnim();    // 5프레임 재생 종료(보스 넉백 반동 해제) → 인게임 반격 자세로 자연 전환 (poseTimer 뒤 idle 복귀)
             bossHp -= 28;
-            heroSp = Math.min(100, heroSp + 8);
+            rpgBossHitThisStage = true;
+            heroSp = rpgGainSp(8);   // [v42] 지능·카르갈간 반영
             combo += skill.count; bestCombo = Math.max(bestCombo, combo);
             heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'hit'; poseTimer = 0.64;
             if (isEvade) {
@@ -4336,13 +4799,14 @@
         const applyBossSkillHit = () => {
           if (bossHitDone || phase === 'ENDED') return;
           bossHitDone = true;
-          heroHp -= skill.dmg;
+          const bossSkDmg = rpgTakeDamage(skill.dmg);   // [v42] 카사카 -8% · 석상 첫 피격 -30%
+          heroHp -= bossSkDmg;
           combo = 0; misses++;
           // ★ 보스 스킬 영상에서 공격이 끝났다 — 중복 공격 모션(boss atk/skill_atk) 없이 bossPose = 'idle' 여운 자세, 성진우 피격만!
           heroPose = 'hit'; bossPose = 'idle'; poseTimer = 0.70; triggerMotion('hero', 'hit_heavy', 0.60, '#f43f5e'); doCamPunch(1.08, 15, 0.058);
           AudioFX.heavyHit(); stageTremor('hit'); flash('rgba(244,63,94,0.55)');   // [v38] 스킬 피격 웅장 피격음 + 가장 묵직한 화면 울림
           safeVibrate([60, 20, 40]);   // [v41] 보스 스킬 피격 → 묵직한 진동
-          sfx(t('스킬 피격! -{dmg}', { dmg: skill.dmg }), '#f43f5e', 28, 38);
+          sfx(t('스킬 피격! -{dmg}', { dmg: bossSkDmg }), '#f43f5e', 28, 38);
           sparks(cw * 0.26, ch * 0.5, '#f43f5e', 54); spawnSlash(cw*0.26, ch*0.5, '#f43f5e', 0.65, 280); spawnWave(cw*0.26, ch*0.5, '#f43f5e', 200, false); doFlash('#f43f5e', 0.38);
           updateHud();
           if (checkEnd()) return;
@@ -4434,10 +4898,11 @@
         groggy.hits++;
         // 균형 데미지: 최대 체력 비례 고정치 + 연타 콤보 보너스 → 12~18회 연타 시 약 10~16% (즉사 불가)
         const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
-        const dmg = Math.max(1, Math.round(maxBhp * (0.0070 + 0.00025 * idx)));
+        const dmg = rpgGroggyDamage(Math.max(1, Math.round(maxBhp * (0.0070 + 0.00025 * idx))));   // [v42] 근력·베르 반영
         groggy.dmg += dmg;
         bossHp -= dmg;
-        heroSp = Math.min(100, heroSp + 1);          // 연타당 기력 소량(+1) 보충
+        rpgBossHitThisStage = true;
+        heroSp = rpgGainSp(1);          // 연타당 기력 소량(+1) 보충 · [v42] 지능·카르갈간 반영
         combo++; bestCombo = Math.max(bestCombo, combo);
         const gx = cw * (0.58 + Math.random() * 0.22), gy = ch * (0.32 + Math.random() * 0.32);
         sparks(gx, gy, '#facc15', 12); sparks(gx, gy, '#fff7cc', 6);
@@ -4659,7 +5124,8 @@
         // [성능 최적화] 이번 스테이지에 필요한 이미지만 지연 로드 (현재 보스 5장 + 현재 영웅 19장 · 이미 로드된 건 캐시 유지)
         preloadImgKeys(stageImgKeys(stage));
         preloadImgKeys(heroImgKeys(heroDef().prefix));
-        heroHp = stage.heroHp; bossHp = Math.round(stage.hp * currentDiff.bossHpMul);
+        rpgBeginStage();   // [v42] 영웅 스탯·장착 그림자 패시브 1회 계산 (heroBuild · heroMaxHp · 시작 보호막)
+        heroHp = heroMaxHp; bossHp = Math.round(stage.hp * currentDiff.bossHpMul);
         heroSp = 0; bossSp = 100; bossCharge = 0; skillAnnounced = false;   // [v41] 보스 기력(스태미나) 100 에서 시작
         clearGroggy();   // [v41] 이전 스테이지 그로기 배너·상태 정리
         combo = 0; bestCombo = 0; misses = 0; turnIndex = 0;
@@ -4875,6 +5341,753 @@
         if (b) bindTap(b, () => { AudioFX.phoneTap(); setLanguage(code); });
       });
 
+
+      // ============================================================
+      // [v42] 성장형 RPG — 영웅별 레벨/EXP/스탯(4종 + 설명 팝업) · 보스 그림자 추출·장착
+      //   · 저장: localStorage['sl_boss_rush_rpg_v1'] — heroes.jinwoo / heroes.chaein 완전 분리, unlockedShadows 만 계정 공통
+      //   · 전투 수치는 startStage 에서 1회 getHeroBuild(=rpgBuildFor) 로 계산 → 전투 루프 추가 비용 최소 (60fps 유지)
+      //   · 기존 cleared_v1 에 이미 클리어한 보스가 있으면 첫 로드 시 그림자 자동 해금 마이그레이션
+      // ============================================================
+      const RPG_KEY = 'sl_boss_rush_rpg_v1';
+      const RPG_MAX_LEVEL = 50;
+      const RPG_POINTS_PER_LEVEL = 2;     // 레벨 +1 당 스탯 포인트 +2 (묵직한 노가다 템포)
+      const RPG_DIFF_EXP = { easy: 1.0, normal: 1.25, hard: 1.6, monarch: 2.1 };
+      const RPG_RANKS = [
+        { key: 'E',       min: 1,  max: 2,  ko: 'E급',        en: 'E-Rank' },
+        { key: 'D',       min: 3,  max: 5,  ko: 'D급',        en: 'D-Rank' },
+        { key: 'C',       min: 6,  max: 9,  ko: 'C급',        en: 'C-Rank' },
+        { key: 'B',       min: 10, max: 14, ko: 'B급',        en: 'B-Rank' },
+        { key: 'A',       min: 15, max: 20, ko: 'A급',        en: 'A-Rank' },
+        { key: 'S',       min: 21, max: 29, ko: 'S급',        en: 'S-Rank' },
+        { key: 'MONARCH', min: 30, max: 50, ko: '그림자 군주', en: 'Shadow Monarch' }
+      ];
+      // 스탯 4종 — 포인트 상한 25(AGI 는 +30% 상한에 맞춰 20pt) · 무료 초기화 지원
+      const RPG_STATS = [
+        { id: 'str', icon: '⚔️', abbr: 'STR', ko: '근력', en: 'Strength', maxPts: 25,
+          briefKo: '공격·스킬·그로기 연타의 피해가 커져요.', briefEn: 'Raises the damage of basic attacks, skills, and groggy rush hits.',
+          perKo: '1포인트당 공격·스킬·그로기 피해 +2%', perEn: '+2% attack, skill & groggy damage per point',
+          capKo: '+50% (최대 25포인트)', capEn: '+50% (max 25 points)',
+          nowKo: (p) => `현재 Lv.${p} → 피해 +${Math.round(Math.min(0.50, p * 0.02) * 100)}% / 상한 +50%`,
+          nowEn: (p) => `Current Lv.${p} → Damage +${Math.round(Math.min(0.50, p * 0.02) * 100)}% / max +50%`,
+          row: (p) => `+${Math.round(Math.min(0.50, p * 0.02) * 100)}%` },
+        { id: 'vit', icon: '❤️', abbr: 'VIT', ko: '체력', en: 'Vitality', maxPts: 25,
+          briefKo: '최대 체력이 늘어나 더 오래 버틸 수 있어요.', briefEn: 'Increases max HP so you can survive longer.',
+          perKo: '1포인트당 최대 HP +8', perEn: '+8 max HP per point',
+          capKo: '+200 (최대 25포인트)', capEn: '+200 (max 25 points)',
+          nowKo: (p) => `현재 Lv.${p} → 최대 HP +${Math.min(200, p * 8)} / 상한 +200`,
+          nowEn: (p) => `Current Lv.${p} → Max HP +${Math.min(200, p * 8)} / max +200`,
+          row: (p) => `+${p * 8}` },
+        { id: 'agi', icon: '💨', abbr: 'AGI', ko: '민첩', en: 'Agility', maxPts: 20,
+          briefKo: '버튼을 누를 여유 시간과 저스트 패링 타이밍이 넉넉해져요.', briefEn: 'Gives more time to press buttons and a wider just-parry window.',
+          perKo: '1포인트당 버튼·저스트 패링 여유시간 +1.5%', perEn: '+1.5% button & just-parry window per point',
+          capKo: '+30% (최대 20포인트)', capEn: '+30% (max 20 points)',
+          nowKo: (p) => `현재 Lv.${p} → 버튼·저스트 패링 여유 +${Math.round(Math.min(0.30, p * 0.015) * 100)}% / 상한 +30%`,
+          nowEn: (p) => `Current Lv.${p} → Button & just-parry window +${Math.round(Math.min(0.30, p * 0.015) * 100)}% / max +30%`,
+          row: (p) => `+${Math.round(Math.min(0.30, p * 0.015) * 100)}%` },
+        { id: 'int', icon: '🔮', abbr: 'INT', ko: '지능', en: 'Intelligence', maxPts: 25,
+          briefKo: '기력이 더 빨리 차고 보스의 기력을 더 많이 깎아요.', briefEn: 'Restores energy faster and drains more boss stamina.',
+          perKo: '1포인트당 기력 수급 +2% · 보스 기력 감소 +1%', perEn: '+2% energy gain · +1% boss stamina drain per point',
+          capKo: '기력 수급 +50% · 보스 기력 감소 +25% (최대 25포인트)', capEn: 'Energy gain +50% · boss stamina drain +25% (max 25 points)',
+          nowKo: (p) => `현재 Lv.${p} → 기력 수급 +${Math.round(Math.min(0.50, p * 0.02) * 100)}% · 보스 기력 감소 +${Math.round(Math.min(0.25, p * 0.01) * 100)}% / 상한 +50% · +25%`,
+          nowEn: (p) => `Current Lv.${p} → Energy gain +${Math.round(Math.min(0.50, p * 0.02) * 100)}% · boss drain +${Math.round(Math.min(0.25, p * 0.01) * 100)}% / max +50% · +25%`,
+          row: (p) => `+${Math.round(Math.min(0.50, p * 0.02) * 100)}%/+${Math.round(Math.min(0.25, p * 0.01) * 100)}%` }
+      ];
+      const RPG_STAT_MAP = {};
+      RPG_STATS.forEach((s) => { RPG_STAT_MAP[s.id] = s; });
+      // 그림자 10종 — id = 보스 STAGES[id] 와 동일 (해당 보스 클리어 시 추출)
+      const RPG_SHADOWS = [
+        { id: 'statue',    icon: '🗿', ko: '석상',     en: 'Statue',        effKo: '시작 보호막 — 첫 피격 피해 -30%', effEn: 'Start shield — first hit taken -30%' },
+        { id: 'kasaka',    icon: '🐍', ko: '카사카',   en: 'Kasaka',        effKo: '받는 피해 -8%',                   effEn: 'Damage taken -8%' },
+        { id: 'igris',     icon: '⚔️', ko: '이그리트', en: 'Igris',         effKo: '일반 공격 피해 +10%',             effEn: 'Basic attack damage +10%' },
+        { id: 'baruka',    icon: '❄️', ko: '바루카',   en: 'Baruka',        effKo: '저스트 패링 PERFECT 존 +12%',     effEn: 'Just-parry PERFECT zone +12%' },
+        { id: 'baran',     icon: '⚡', ko: '바란',     en: 'Baran',         effKo: '스킬 피해 +12%',                  effEn: 'Skill damage +12%' },
+        { id: 'kargalgan', icon: '🔥', ko: '카르갈간', en: 'Kargalgan',     effKo: '기력 수급 +15%',                  effEn: 'Energy gain +15%' },
+        { id: 'beru',      icon: '🐜', ko: '베르',     en: 'Beru',          effKo: '그로기 연타 피해 +20%',           effEn: 'Groggy rush damage +20%' },
+        { id: 'hwang',     icon: '👊', ko: '황동수',   en: 'Hwang Dongsoo', effKo: '최대 HP +45',                     effEn: 'Max HP +45' },
+        { id: 'sillad',    icon: '🧊', ko: '실라드',   en: 'Sillad',        effKo: '보스 기력 감소 +15%',             effEn: 'Boss stamina drain +15%' },
+        { id: 'rakan',     icon: '🐺', ko: '라칸',     en: 'Rakan',         effKo: '치명타(1.5×) 확률 +10%',          effEn: 'Critical hit (1.5×) chance +10%' }
+      ];
+      const RPG_SHADOW_MAP = {};
+      RPG_SHADOWS.forEach((s) => { RPG_SHADOW_MAP[s.id] = s; });
+
+      let rpgState = null;
+      let rpgLoaded = false;
+      let heroBuild = null;
+      let heroMaxHp = STAGES[0].heroHp;
+      let rpgBossHitThisStage = false;   // 이번 스테이지에서 보스에게 한 대라도 때렸는지 (패배 기여 EXP 최소 3)
+      let rpgShieldActive = false;       // 석상 시작 보호막 남아 있는지
+      let rpgLastRpgResult = null;       // 결과창 표시용 정산 결과
+      let rpgModalOpen = false;
+      let rpgModalTab = 'stats';
+      let rpgHelpStat = null;
+      let rpgModalHintText = '';
+      let rpgModalHintTimer = null;
+      let rpgExpAnimTimer = null;
+
+      function rpgT(ko, en) { return lang === 'en' ? en : ko; }
+      function rpgSetText(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
+      function rpgShowEl(id, on) { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); }
+      function rpgSetAria(id, txt) { const el = document.getElementById(id); if (el) { try { if (el.setAttribute) el.setAttribute('aria-label', txt); } catch (_) {} } }
+
+      // ---------- EXP 곡선 · 랭크 ----------
+      function rpgReqExp(lv) { return Math.round(120 * Math.pow(Math.max(1, lv), 1.55)); }   // Lv.1→2 120 · 2→3 351 · 5→6 1455 · 10→11 4258
+      function rpgRankForLevel(lv) {
+        for (let i = RPG_RANKS.length - 1; i >= 0; i--) { if (lv >= RPG_RANKS[i].min) return RPG_RANKS[i]; }
+        return RPG_RANKS[0];
+      }
+      function rpgRankByKey(key) {
+        for (let i = 0; i < RPG_RANKS.length; i++) { if (RPG_RANKS[i].key === key) return RPG_RANKS[i]; }
+        return RPG_RANKS[0];
+      }
+      function rpgSlotsForLevel(lv) {
+        const k = rpgRankForLevel(lv).key;
+        if (k === 'E' || k === 'D' || k === 'C') return 1;   // E~C급 1칸
+        if (k === 'B' || k === 'A') return 2;               // B~A급 2칸
+        return 3;                                           // S급~그림자 군주 3칸
+      }
+      function rpgClearExp(stageIdxArg, diffKey) {
+        const base = 18 + Math.max(0, stageIdxArg) * 9;     // 스테이지1 18 → 스테이지10 99
+        const mul = RPG_DIFF_EXP[diffKey] || 1.0;
+        return Math.round(base * mul);
+      }
+      function rpgDefeatExp(stageIdxArg, diffKey, damagedRatio, didHit) {
+        if (!didHit) return 0;
+        const clear = rpgClearExp(stageIdxArg, diffKey);
+        const ratio = Math.max(0, Math.min(1, damagedRatio || 0));
+        return Math.max(3, Math.round(clear * ratio * 0.35));
+      }
+
+      // ---------- 저장 구조 (안전 정규화) ----------
+      function rpgDefaultHero() { return { exp: 0, level: 1, statPoints: 0, stats: { str: 0, vit: 0, agi: 0, int: 0 }, equippedShadows: [] }; }
+      function rpgDefaultState() { return { v: 1, heroes: { jinwoo: rpgDefaultHero(), chaein: rpgDefaultHero() }, unlockedShadows: [] }; }
+      function rpgClampInt(v, lo, hi, dflt) {
+        let n = dflt;
+        if (typeof v === 'number' && isFinite(v)) n = Math.floor(v);
+        else if (typeof v === 'string' && v !== '' && isFinite(Number(v))) n = Math.floor(Number(v));
+        if (typeof n !== 'number' || !isFinite(n)) n = dflt;
+        return Math.max(lo, Math.min(hi, n));
+      }
+      function rpgNormalizeHero(raw) {
+        const d = rpgDefaultHero();
+        if (!raw || typeof raw !== 'object') return d;
+        const level = rpgClampInt(raw.level, 1, RPG_MAX_LEVEL, 1);
+        const req = rpgReqExp(level);
+        const exp = rpgClampInt(raw.exp, 0, level >= RPG_MAX_LEVEL ? 0 : req - 1, 0);
+        const stats = {};
+        RPG_STATS.forEach((s) => { stats[s.id] = rpgClampInt(raw.stats && raw.stats[s.id], 0, s.maxPts, 0); });
+        const statPoints = rpgClampInt(raw.statPoints, 0, 9999, 0);
+        let eq = [];
+        if (Array.isArray(raw.equippedShadows)) {
+          raw.equippedShadows.forEach((id) => { if (RPG_SHADOW_MAP[id] && eq.indexOf(id) === -1) eq.push(id); });
+        }
+        eq = eq.slice(0, rpgSlotsForLevel(level));
+        return { exp: exp, level: level, statPoints: statPoints, stats: stats, equippedShadows: eq };
+      }
+      function rpgSanitize(raw) {
+        const st = rpgDefaultState();
+        if (!raw || typeof raw !== 'object') return st;
+        const unlocked = [];
+        if (Array.isArray(raw.unlockedShadows)) {
+          raw.unlockedShadows.forEach((id) => { if (RPG_SHADOW_MAP[id] && unlocked.indexOf(id) === -1) unlocked.push(id); });
+        }
+        st.unlockedShadows = unlocked;
+        ['jinwoo', 'chaein'].forEach((hid) => {
+          const h = rpgNormalizeHero(raw.heroes && raw.heroes[hid]);
+          h.equippedShadows = h.equippedShadows.filter((id) => unlocked.indexOf(id) !== -1);
+          st.heroes[hid] = h;
+        });
+        return st;
+      }
+      function rpgSave() {
+        try {
+          if (typeof localStorage !== 'undefined' && rpgState) localStorage.setItem(RPG_KEY, JSON.stringify(rpgState));
+        } catch (_) {}
+      }
+      function rpgLoad() {
+        if (rpgLoaded && rpgState) return rpgState;
+        let raw = null;
+        try {
+          if (typeof localStorage !== 'undefined') {
+            const s = localStorage.getItem(RPG_KEY);
+            if (s) raw = JSON.parse(s);
+          }
+        } catch (_) { raw = null; }
+        rpgState = rpgSanitize(raw);
+        rpgLoaded = true;
+        // [마이그레이션] 기존 sl_boss_rush_cleared_v1 에서 이미 클리어한 보스 → 그림자 자동 해금 (멱등)
+        try {
+          const cleared = loadClearedBosses();
+          let changed = false;
+          cleared.forEach((id) => {
+            if (RPG_SHADOW_MAP[id] && rpgState.unlockedShadows.indexOf(id) === -1) { rpgState.unlockedShadows.push(id); changed = true; }
+          });
+          if (changed) rpgSave();
+        } catch (_) {}
+        return rpgState;
+      }
+      function rpgReloadState() { rpgLoaded = false; rpgState = null; return rpgLoad(); }
+      function rpgHero(heroId) {
+        const st = rpgLoad();
+        const id = (heroId === 'chaein') ? 'chaein' : (heroId === 'jinwoo' ? 'jinwoo' : (currentHero === 'chaein' ? 'chaein' : 'jinwoo'));
+        if (!st.heroes[id]) st.heroes[id] = rpgDefaultHero();
+        return st.heroes[id];
+      }
+
+      // ---------- EXP 지급 · 레벨업 ----------
+      function rpgGrantExp(heroId, amount) {
+        const h = rpgHero(heroId);
+        const beforeLevel = h.level, beforeRank = rpgRankForLevel(h.level).key, beforePts = h.statPoints;
+        const gained = Math.max(0, Math.round(amount || 0));
+        h.exp = Math.max(0, Math.floor(h.exp || 0)) + gained;
+        let levelsGained = 0, pointsGained = 0;
+        while (h.level < RPG_MAX_LEVEL && h.exp >= rpgReqExp(h.level)) {
+          h.exp -= rpgReqExp(h.level);
+          h.level += 1;
+          levelsGained += 1;
+          pointsGained += RPG_POINTS_PER_LEVEL;
+          h.statPoints = (h.statPoints || 0) + RPG_POINTS_PER_LEVEL;   // 레벨 +1당 스탯 포인트 +2
+        }
+        if (h.level >= RPG_MAX_LEVEL) { h.level = RPG_MAX_LEVEL; h.exp = 0; }
+        const afterRank = rpgRankForLevel(h.level).key;
+        rpgSave();
+        return { heroId: heroId, gained: gained, exp: h.exp, level: h.level, req: rpgReqExp(h.level),
+          levelsGained: levelsGained, pointsGained: pointsGained,
+          before: { level: beforeLevel, rank: beforeRank, statPoints: beforePts },
+          after: { level: h.level, rank: afterRank },
+          rankChanged: beforeRank !== afterRank };
+      }
+
+      // ---------- 스탯 배분 / 무료 초기화 ----------
+      function rpgHint(msg) {
+        rpgModalHintText = msg || '';
+        rpgSetText('rpgModalHint', rpgModalHintText);
+        if (rpgModalHintTimer !== null) clearTimeout(rpgModalHintTimer);
+        rpgModalHintTimer = setTimeout(() => { rpgModalHintTimer = null; rpgModalHintText = ''; rpgSetText('rpgModalHint', ''); }, 1800);
+      }
+      function rpgClearHint() {
+        if (rpgModalHintTimer !== null) { clearTimeout(rpgModalHintTimer); rpgModalHintTimer = null; }
+        rpgModalHintText = '';
+        rpgSetText('rpgModalHint', '');
+      }
+      function rpgAllocate(statId) {
+        const def = RPG_STAT_MAP[statId];
+        if (!def) return false;
+        const h = rpgHero(currentHero);
+        if (h.statPoints <= 0) { rpgHint(rpgT('스탯 포인트가 부족해요.', 'Not enough stat points.')); return false; }
+        if ((h.stats[statId] || 0) >= def.maxPts) { rpgHint(rpgT('이미 상한에 도달했어요.', 'Already at the cap.')); return false; }
+        h.stats[statId] = (h.stats[statId] || 0) + 1;
+        h.statPoints -= 1;
+        rpgSave();
+        renderRpgModal();
+        renderRpgHome();
+        if (rpgLastRpgResult) renderResultRpg();
+        return true;
+      }
+      function rpgResetStats() {
+        const h = rpgHero(currentHero);
+        let spent = 0;
+        RPG_STATS.forEach((s) => { spent += (h.stats[s.id] || 0); h.stats[s.id] = 0; });
+        if (spent <= 0) { rpgHint(rpgT('초기화할 스탯이 없어요.', 'No stats to reset.')); return 0; }
+        h.statPoints = (h.statPoints || 0) + spent;   // 무료 초기화 — 찍은 포인트 전액 환급
+        rpgSave();
+        rpgHint(rpgT('스탯을 초기화했어요 (+' + spent + 'pt)', 'Stats reset (+' + spent + 'pt)'));
+        renderRpgModal();
+        renderRpgHome();
+        if (rpgLastRpgResult) renderResultRpg();
+        return spent;
+      }
+
+      // ---------- 그림자 장착 / 해제 ----------
+      function rpgToggleShadow(id) {
+        const st = rpgLoad();
+        const def = RPG_SHADOW_MAP[id];
+        if (!def) return false;
+        if (st.unlockedShadows.indexOf(id) === -1) {
+          rpgHint(rpgT('아직 잠긴 그림자예요 — 보스를 처치하면 추출!', 'Locked shadow — defeat the boss to extract it!'));
+          return false;
+        }
+        const h = rpgHero(currentHero);
+        const i = h.equippedShadows.indexOf(id);
+        if (i !== -1) {
+          h.equippedShadows.splice(i, 1);
+        } else {
+          const slots = rpgSlotsForLevel(h.level);
+          if (h.equippedShadows.length >= slots) {
+            rpgHint(rpgT('그림자 슬롯이 가득 찼어요 (' + slots + '칸) — 다른 그림자를 해제하세요', 'Shadow slots are full (' + slots + ') — unequip another shadow'));
+            return false;
+          }
+          h.equippedShadows.push(id);
+        }
+        rpgSave();
+        renderRpgModal();
+        renderRpgHome();
+        if (rpgLastRpgResult) renderResultRpg();
+        return true;
+      }
+
+      // ---------- 전투 빌드 (스탯 + 그림자 패시브 1회 계산) ----------
+      function rpgBuildFor(heroId) {
+        const st = rpgLoad();
+        const id = (heroId === 'chaein') ? 'chaein' : (heroId === 'jinwoo' ? 'jinwoo' : (currentHero === 'chaein' ? 'chaein' : 'jinwoo'));
+        const h = st.heroes[id] || rpgDefaultHero();
+        const eq = (h.equippedShadows || []).filter((x) => st.unlockedShadows.indexOf(x) !== -1);
+        const has = (sid) => eq.indexOf(sid) !== -1;
+        const str = h.stats.str || 0, vit = h.stats.vit || 0, agi = h.stats.agi || 0, int = h.stats.int || 0;
+        const strBonus = Math.min(0.50, str * 0.02);                // 근력: 피해 +2%/pt (상한 +50%)
+        const hpBonus = Math.min(200, vit * 8) + (has('hwang') ? 45 : 0);   // 체력: 최대 HP +8/pt (상한 +200) + 황동수 +45
+        const agiBonus = Math.min(0.30, agi * 0.015);               // 민첩: 여유시간 +1.5%/pt (상한 +30%)
+        const intGain = Math.min(0.50, int * 0.02);                 // 지능: 기력 수급 +2%/pt (상한 +50%)
+        const intDrain = Math.min(0.25, int * 0.01);                // 지능: 보스 기력 감소 +1%/pt (상한 +25%)
+        const igris = has('igris') ? 0.10 : 0;
+        const baran = has('baran') ? 0.12 : 0;
+        const beru = has('beru') ? 0.20 : 0;
+        const baruka = has('baruka') ? 0.12 : 0;
+        const kargalgan = has('kargalgan') ? 0.15 : 0;
+        const sillad = has('sillad') ? 0.15 : 0;
+        const kasaka = has('kasaka') ? 0.08 : 0;
+        const rakan = has('rakan') ? 0.10 : 0;
+        return {
+          heroId: id, level: h.level, rankKey: rpgRankForLevel(h.level).key,
+          str: str, vit: vit, agi: agi, int: int,
+          strBonus: strBonus, hpBonus: hpBonus, agiBonus: agiBonus, intGain: intGain, intDrain: intDrain,
+          atkMul: 1 + strBonus + igris,             // 일반 공격 (근력 + 이그리트)
+          skillMul: 1 + strBonus + baran,           // 스킬 (근력 + 바란)
+          groggyMul: 1 + strBonus + beru,           // 그로기 연타 (근력 + 베르)
+          critChance: rakan,                        // 라칸: 치명타(1.5×) 확률 +10%
+          dmgTakenMul: 1 - kasaka,                  // 카사카: 받는 피해 -8%
+          firstHitMul: has('statue') ? 0.70 : 1,   // 석상: 첫 피격 피해 -30%
+          shield: has('statue'),
+          quickMul: 1 + agiBonus,                   // 버튼 여유 시간
+          parryMul: 1 + agiBonus + baruka,          // 저스트 패링 PERFECT 존 (바루카 +12%)
+          spGainMul: 1 + intGain + kargalgan,       // 기력 수급 (지능 + 카르갈간)
+          bossDrainMul: 1 + intDrain + sillad,      // 보스 기력 감소 (지능 + 실라드)
+          slots: rpgSlotsForLevel(h.level),
+          equipped: eq.slice()
+        };
+      }
+      // 간단 래퍼 (테스트/디버그에서 호출)
+      function getHeroBuild(heroId) { return rpgBuildFor(heroId); }
+
+      function rpgBasicAttack(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        let dmg = Math.max(1, Math.round(base * b.atkMul));
+        let crit = false;
+        if (b.critChance > 0 && Math.random() < b.critChance) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
+        return { dmg: dmg, crit: crit };
+      }
+      function rpgSkillDamage(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        let dmg = Math.max(1, Math.round(base * b.skillMul));
+        let crit = false;
+        if (b.critChance > 0 && Math.random() < b.critChance) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
+        return { dmg: dmg, crit: crit };
+      }
+      function rpgGroggyDamage(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        return Math.max(1, Math.round(base * b.groggyMul));
+      }
+      function rpgGainSp(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        return Math.min(100, heroSp + base * b.spGainMul);
+      }
+      function rpgBossDrain(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        return Math.round(base * b.bossDrainMul * 10) / 10;
+      }
+      function rpgQuickMs(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        return Math.max(120, Math.round(base * b.quickMul));
+      }
+      function rpgParryMs(base) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        return Math.max(40, Math.round(base * b.parryMul));
+      }
+      function rpgTakeDamage(raw) {
+        const b = heroBuild || rpgBuildFor(currentHero);
+        let d = raw * b.dmgTakenMul;
+        let shieldUsed = false;
+        if (rpgShieldActive && b.shield) { d *= b.firstHitMul; shieldUsed = true; }
+        d = Math.max(1, Math.round(d));
+        if (shieldUsed) { rpgShieldActive = false; renderBattleBuffs(); }
+        return d;
+      }
+
+      // ---------- 스테이지 시작/종료 정산 ----------
+      function rpgBeginStage() {
+        if (rpgModalOpen) rpgCloseModal();
+        if (rpgExpAnimTimer !== null) { clearTimeout(rpgExpAnimTimer); rpgExpAnimTimer = null; }
+        heroBuild = rpgBuildFor(currentHero);
+        heroMaxHp = Math.max(1, stage.heroHp + heroBuild.hpBonus);
+        rpgBossHitThisStage = false;
+        rpgShieldActive = !!heroBuild.shield;
+        rpgLastRpgResult = null;
+        renderBattleBuffs();
+        renderResultRpg();   // 이전 결과창 RPG 블록 정리 (rr null → 숨김)
+      }
+      function rpgOnStageCleared() {
+        const st = rpgLoad();
+        const heroId = currentHero;
+        const h = rpgHero(heroId);
+        const expBefore = h.exp, levelBefore = h.level, reqBefore = rpgReqExp(levelBefore);
+        const g = rpgGrantExp(heroId, rpgClearExp(stageIdx, currentDiffKey));
+        let newShadow = null;
+        if (st.unlockedShadows.indexOf(stage.id) === -1) {
+          st.unlockedShadows.push(stage.id);
+          newShadow = stage.id;
+          rpgSave();
+        }
+        rpgLastRpgResult = {
+          cleared: true, gained: g.gained,
+          expBefore: expBefore, levelBefore: levelBefore, reqBefore: reqBefore,
+          exp: g.exp, level: g.level, req: g.req,
+          levelsGained: g.levelsGained, pointsGained: g.pointsGained,
+          rankChanged: g.rankChanged, rankBefore: g.before.rank, rankAfter: g.after.rank,
+          newShadow: newShadow, animate: true
+        };
+      }
+      function rpgOnStageDefeated() {
+        const heroId = currentHero;
+        const h = rpgHero(heroId);
+        const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
+        const ratio = maxBhp > 0 ? Math.max(0, Math.min(1, 1 - bossHp / maxBhp)) : 0;
+        const exp = rpgDefeatExp(stageIdx, currentDiffKey, ratio, rpgBossHitThisStage);
+        const expBefore = h.exp, levelBefore = h.level, reqBefore = rpgReqExp(levelBefore);
+        const g = rpgGrantExp(heroId, exp);
+        rpgLastRpgResult = {
+          cleared: false, gained: g.gained,
+          expBefore: expBefore, levelBefore: levelBefore, reqBefore: reqBefore,
+          exp: g.exp, level: g.level, req: g.req,
+          levelsGained: g.levelsGained, pointsGained: g.pointsGained,
+          rankChanged: g.rankChanged, rankBefore: g.before.rank, rankAfter: g.after.rank,
+          newShadow: null, animate: true
+        };
+      }
+
+      // ---------- 초기화면 성장 바 ----------
+      function renderRpgHome() {
+        rpgLoad();
+        const h = rpgHero(currentHero);
+        const rank = rpgRankForLevel(h.level);
+        const un = rpgState.unlockedShadows.length;
+        rpgSetText('rpgBarRank', lang === 'en' ? rank.en : rank.ko);
+        rpgSetText('rpgBarLvTxt', 'Lv.' + h.level);
+        rpgSetText('rpgBarStatsTxt', rpgT('스탯', 'Stats'));
+        rpgSetText('rpgBarShadowsTxt', rpgT('그림자 ' + un + '/10', 'Shadows ' + un + '/10'));
+        const badge = document.getElementById('rpgBarStatBadge');
+        if (badge) {
+          badge.classList.toggle('hidden', h.statPoints <= 0);
+          badge.textContent = '+' + h.statPoints;
+        }
+        const segStats = document.getElementById('rpgBarStats');
+        if (segStats) segStats.classList.toggle('rpg-seg-pt-on', h.statPoints > 0);
+        setRpgExpFill('rpgBarExpFill', h);
+        rpgSetAria('rpgBar', rpgT('영웅 성장', 'Hero progression'));
+        rpgSetAria('rpgBarLv', rpgT('랭크·레벨·경험치 — 스탯 창 열기', 'Rank, level & EXP — open stats'));
+        rpgSetAria('rpgBarStats', rpgT('스탯 창 열기', 'Open stats'));
+        rpgSetAria('rpgBarShadows', rpgT('그림자 창 열기', 'Open shadows'));
+      }
+      function setRpgExpFill(id, h) {
+        const el = document.getElementById(id);
+        if (!el || !el.style) return;
+        const maxed = h.level >= RPG_MAX_LEVEL;
+        const req = rpgReqExp(h.level);
+        const pct = maxed ? 100 : Math.max(0, Math.min(100, (h.exp / Math.max(1, req)) * 100));
+        el.style.transform = 'scaleX(' + (pct / 100).toFixed(4) + ')';
+      }
+
+      // ---------- 전투화면 구석: 장착 그림자 칩 + 보호막 아이콘 ----------
+      function renderBattleBuffs() {
+        const wrap = document.getElementById('shadowChips');
+        if (wrap) {
+          const b = heroBuild || rpgBuildFor(currentHero);
+          const eq = (b && b.equipped) ? b.equipped : [];
+          wrap.innerHTML = '';
+          wrap.classList.toggle('hidden', eq.length === 0);
+          eq.forEach((id) => {
+            const def = RPG_SHADOW_MAP[id];
+            if (!def) return;
+            const chip = document.createElement('span');
+            chip.className = 'shadow-chip';
+            chip.dataset.shadow = id;
+            chip.textContent = def.icon + ' ' + (lang === 'en' ? def.en : def.ko);
+            wrap.appendChild(chip);
+          });
+        }
+        const sb = document.getElementById('shieldBadge');
+        if (sb) sb.classList.toggle('hidden', !(rpgShieldActive && heroBuild && heroBuild.shield));
+        rpgSetText('shieldBadgeTxt', rpgT('보호막', 'Shield'));
+      }
+
+      // ---------- 스탯·그림자 모달 ----------
+      function rpgOpenModal(tab) {
+        rpgLoad();
+        rpgModalTab = (tab === 'shadows') ? 'shadows' : 'stats';
+        rpgModalOpen = true;
+        rpgHelpStat = null;
+        rpgClearHint();
+        const m = document.getElementById('rpgModal');
+        if (m) m.classList.remove('hidden');
+        const hb = document.getElementById('rpgHelp');
+        if (hb) hb.classList.add('hidden');
+        renderRpgModal();
+        try { AudioFX.phoneTap(); } catch (_) {}
+      }
+      function rpgCloseModal() {
+        rpgModalOpen = false;
+        rpgHelpStat = null;
+        const hb = document.getElementById('rpgHelp');
+        if (hb) hb.classList.add('hidden');
+        const m = document.getElementById('rpgModal');
+        if (m) m.classList.add('hidden');
+        rpgClearHint();
+        renderRpgHome();
+        if (rpgLastRpgResult) renderResultRpg();
+      }
+      function rpgSetTab(tab) {
+        rpgModalTab = (tab === 'shadows') ? 'shadows' : 'stats';
+        renderRpgModal();
+      }
+      function renderRpgModal() {
+        rpgLoad();
+        const h = rpgHero(currentHero);
+        const rank = rpgRankForLevel(h.level);
+        const maxed = h.level >= RPG_MAX_LEVEL;
+        const req = rpgReqExp(h.level);
+        rpgSetText('rpgModalHero', t(heroDef().nameKey));
+        rpgSetText('rpgModalTitle', rpgT('성장', 'Progression'));
+        rpgSetText('rpgModalRank', lang === 'en' ? rank.en : rank.ko);
+        rpgSetText('rpgModalLv', 'Lv.' + h.level);
+        rpgSetText('rpgModalExpTxt', maxed ? 'MAX' : (h.exp + ' / ' + req));
+        setRpgExpFill('rpgModalExpFill', h);
+        rpgSetText('rpgTabStats', rpgT('스탯', 'Stats'));
+        rpgSetText('rpgTabShadows', rpgT('그림자', 'Shadows'));
+        const ts = document.getElementById('rpgTabStats'), th = document.getElementById('rpgTabShadows');
+        if (ts) ts.classList.toggle('active', rpgModalTab === 'stats');
+        if (th) th.classList.toggle('active', rpgModalTab === 'shadows');
+        rpgShowEl('rpgStatsPane', rpgModalTab === 'stats');
+        rpgShowEl('rpgShadowsPane', rpgModalTab === 'shadows');
+        rpgSetText('rpgPointsTxt', rpgT('남은 스탯 포인트', 'Stat points left'));
+        rpgSetText('rpgPointsNum', String(h.statPoints));
+        rpgSetText('rpgResetBtn', rpgT('초기화', 'Reset'));
+        let spent = 0;
+        RPG_STATS.forEach((def) => { spent += (h.stats[def.id] || 0); });
+        const rb = document.getElementById('rpgResetBtn');
+        if (rb) rb.classList.toggle('off', spent <= 0);
+        // 스탯 4행
+        RPG_STATS.forEach((def) => {
+          const p = h.stats[def.id] || 0;
+          rpgSetText('rpgNameTxt_' + def.id, lang === 'en' ? def.en : def.ko);
+          rpgSetText('rpgEff_' + def.id, def.row(p));
+          rpgSetText('rpgPts_' + def.id, p + '/' + def.maxPts);
+          const plus = document.getElementById('rpgPlus_' + def.id);
+          if (plus) {
+            plus.classList.toggle('off', !(h.statPoints > 0 && p < def.maxPts));
+            rpgSetAria('rpgPlus_' + def.id, rpgT(def.ko + ' 올리기', 'Increase ' + def.en));
+          }
+          rpgSetAria('rpgQ_' + def.id, rpgT(def.ko + ' 설명', def.en + ' info'));
+          rpgSetAria('rpgName_' + def.id, rpgT(def.ko + ' 설명 보기', 'Show ' + def.en + ' info'));
+          const row = document.getElementById('rpgRow_' + def.id);
+          if (row) row.classList.toggle('rpg-stat-row-max', p >= def.maxPts);
+        });
+        // 그림자 10종
+        const slots = rpgSlotsForLevel(h.level);
+        rpgSetText('rpgSlotTxt', rpgT('장착 슬롯 · ' + rank.ko, 'Equip slots · ' + rank.en));
+        rpgSetText('rpgSlotNum', h.equippedShadows.length + '/' + slots);
+        RPG_SHADOWS.forEach((def) => {
+          const unlocked = rpgState.unlockedShadows.indexOf(def.id) !== -1;
+          const equipped = h.equippedShadows.indexOf(def.id) !== -1;
+          const row = document.getElementById('rpgSh_' + def.id);
+          if (row) {
+            row.classList.toggle('locked', !unlocked);
+            row.classList.toggle('equipped', unlocked && equipped);
+            row.classList.toggle('unlocked', unlocked && !equipped);
+            rpgSetAria('rpgSh_' + def.id, unlocked
+              ? rpgT(def.ko + (equipped ? ' 장착 해제' : ' 장착'), (equipped ? 'Unequip ' : 'Equip ') + def.en)
+              : rpgT(def.ko + ' 잠김 — 보스를 처치하면 추출', def.en + ' locked — defeat the boss to extract'));
+          }
+          rpgSetText('rpgShName_' + def.id, unlocked ? (lang === 'en' ? def.en : def.ko) : '???');
+          rpgSetText('rpgShEff_' + def.id, unlocked ? (lang === 'en' ? def.effEn : def.effKo) : rpgT('보스를 처치하면 그림자로 추출', 'Defeat the boss to extract'));
+          rpgSetText('rpgShState_' + def.id, !unlocked ? rpgT('잠김', 'Locked') : (equipped ? rpgT('장착 중', 'Equipped') : rpgT('장착', 'Equip')));
+        });
+      }
+
+      // ---------- 스탯 설명 팝업 ----------
+      function rpgShadowHelpLines(def, b) {
+        const eq = b.equipped || [];
+        const parts = [];
+        const nameOf = (sid) => { const d = RPG_SHADOW_MAP[sid]; return d ? (lang === 'en' ? d.en : d.ko) : sid; };
+        if (def.id === 'str') {
+          if (eq.indexOf('igris') !== -1) parts.push(rpgT(nameOf('igris') + ' 일반 공격 +10%', nameOf('igris') + ' basic attack +10%'));
+          if (eq.indexOf('baran') !== -1) parts.push(rpgT(nameOf('baran') + ' 스킬 +12%', nameOf('baran') + ' skill +12%'));
+          if (eq.indexOf('beru') !== -1) parts.push(rpgT(nameOf('beru') + ' 그로기 +20%', nameOf('beru') + ' groggy +20%'));
+          if (eq.indexOf('rakan') !== -1) parts.push(rpgT(nameOf('rakan') + ' 치명타 확률 +10%', nameOf('rakan') + ' crit chance +10%'));
+          if (!parts.length) return { has: false, text: '' };
+          const total = rpgT(
+            '합산 → 일반 공격 +' + Math.round((b.atkMul - 1) * 100) + '% · 스킬 +' + Math.round((b.skillMul - 1) * 100) + '% · 그로기 +' + Math.round((b.groggyMul - 1) * 100) + '%',
+            'Total → Basic +' + Math.round((b.atkMul - 1) * 100) + '% · Skill +' + Math.round((b.skillMul - 1) * 100) + '% · Groggy +' + Math.round((b.groggyMul - 1) * 100) + '%');
+          return { has: true, text: parts.join(' · ') + '\n' + total };
+        }
+        if (def.id === 'vit') {
+          if (eq.indexOf('hwang') !== -1) parts.push(rpgT(nameOf('hwang') + ' 최대 HP +45', nameOf('hwang') + ' max HP +45'));
+          if (!parts.length) return { has: false, text: '' };
+          return { has: true, text: parts.join(' · ') + '\n' + rpgT('합산 최대 HP 보너스 +' + b.hpBonus, 'Total max HP bonus +' + b.hpBonus) };
+        }
+        if (def.id === 'agi') {
+          if (eq.indexOf('baruka') !== -1) parts.push(rpgT(nameOf('baruka') + ' 저스트 패링 PERFECT 존 +12%', nameOf('baruka') + ' just-parry PERFECT zone +12%'));
+          if (!parts.length) return { has: false, text: '' };
+          return { has: true, text: parts.join(' · ') + '\n' + rpgT(
+            '합산 → 버튼 여유 +' + Math.round((b.quickMul - 1) * 100) + '% · PERFECT 존 +' + Math.round((b.parryMul - 1) * 100) + '%',
+            'Total → Button window +' + Math.round((b.quickMul - 1) * 100) + '% · PERFECT zone +' + Math.round((b.parryMul - 1) * 100) + '%') };
+        }
+        if (def.id === 'int') {
+          if (eq.indexOf('kargalgan') !== -1) parts.push(rpgT(nameOf('kargalgan') + ' 기력 수급 +15%', nameOf('kargalgan') + ' energy gain +15%'));
+          if (eq.indexOf('sillad') !== -1) parts.push(rpgT(nameOf('sillad') + ' 보스 기력 감소 +15%', nameOf('sillad') + ' boss stamina drain +15%'));
+          if (!parts.length) return { has: false, text: '' };
+          return { has: true, text: parts.join(' · ') + '\n' + rpgT(
+            '합산 → 기력 수급 +' + Math.round((b.spGainMul - 1) * 100) + '% · 보스 기력 감소 +' + Math.round((b.bossDrainMul - 1) * 100) + '%',
+            'Total → Energy gain +' + Math.round((b.spGainMul - 1) * 100) + '% · Boss drain +' + Math.round((b.bossDrainMul - 1) * 100) + '%') };
+        }
+        return { has: false, text: '' };
+      }
+      function rpgOpenHelp(statId) {
+        if (!RPG_STAT_MAP[statId]) return;
+        rpgHelpStat = statId;
+        renderRpgHelp();
+        const el = document.getElementById('rpgHelp');
+        if (el) el.classList.remove('hidden');
+      }
+      function hideRpgHelp() {
+        rpgHelpStat = null;
+        const el = document.getElementById('rpgHelp');
+        if (el) el.classList.add('hidden');
+      }
+      function renderRpgHelp() {
+        const def = rpgHelpStat ? RPG_STAT_MAP[rpgHelpStat] : null;
+        if (!def) return;
+        const h = rpgHero(currentHero);
+        const b = rpgBuildFor(currentHero);
+        const p = h.stats[def.id] || 0;
+        rpgSetText('rpgHelpIcon', def.icon);
+        rpgSetText('rpgHelpTitle', (lang === 'en' ? def.en : def.ko) + ' (' + def.abbr + ')');
+        rpgSetText('rpgHelpBrief', lang === 'en' ? def.briefEn : def.briefKo);
+        rpgSetText('rpgHelpPerLbl', rpgT('포인트당 효과', 'Per point'));
+        rpgSetText('rpgHelpPer', lang === 'en' ? def.perEn : def.perKo);
+        rpgSetText('rpgHelpCapLbl', rpgT('상한', 'Cap'));
+        rpgSetText('rpgHelpCap', lang === 'en' ? def.capEn : def.capKo);
+        rpgSetText('rpgHelpNowLbl', rpgT('현재 적용', 'Now'));
+        rpgSetText('rpgHelpNow', lang === 'en' ? def.nowEn(p) : def.nowKo(p));
+        const sh = rpgShadowHelpLines(def, b);
+        rpgSetText('rpgHelpShadowLbl', rpgT('그림자 보너스', 'Shadow bonus'));
+        rpgSetText('rpgHelpShadow', sh.text);
+        rpgShowEl('rpgHelpShadowRow', sh.has);
+        rpgSetText('rpgHelpClose', rpgT('닫기', 'Close'));
+        const box = document.getElementById('rpgHelpBox');
+        if (box && box.dataset) box.dataset.stat = def.id;
+      }
+
+      // ---------- 결과창 RPG 블록 ----------
+      function renderResultRpg() {
+        const rr = rpgLastRpgResult;
+        const wrap = document.getElementById('resultRpg');
+        if (!wrap) return;
+        if (!rr) { wrap.classList.add('hidden'); return; }
+        wrap.classList.remove('hidden');
+        rpgSetText('resultExpGain', '+' + rr.gained + ' EXP');
+        rpgSetText('resultLvTxt', 'Lv.' + rr.level);
+        const maxed = rr.level >= RPG_MAX_LEVEL;
+        rpgSetText('resultExpTxt', maxed ? 'MAX' : (rr.exp + ' / ' + rr.req));
+        const fill = document.getElementById('resultExpFill');
+        let startPct = 0, endPct = 0;
+        if (maxed) {
+          startPct = rr.levelBefore >= RPG_MAX_LEVEL ? 100 : 0;
+          endPct = 100;
+        } else {
+          const pctBefore = Math.max(0, Math.min(100, rr.expBefore / Math.max(1, rr.reqBefore) * 100));
+          const pctAfter = Math.max(0, Math.min(100, rr.exp / Math.max(1, rr.req) * 100));
+          if (rr.level > rr.levelBefore) { startPct = 0; endPct = pctAfter; }
+          else { startPct = pctBefore; endPct = pctAfter; }
+        }
+        if (fill && fill.style) {
+          if (rpgExpAnimTimer !== null) { clearTimeout(rpgExpAnimTimer); rpgExpAnimTimer = null; }
+          if (rr.animate) {
+            fill.style.transform = 'scaleX(' + (startPct / 100).toFixed(4) + ')';
+            rpgExpAnimTimer = setTimeout(() => {
+              rpgExpAnimTimer = null;
+              const f2 = document.getElementById('resultExpFill');
+              if (f2 && f2.style) f2.style.transform = 'scaleX(' + (endPct / 100).toFixed(4) + ')';
+            }, 80);
+            rr.animate = false;
+          } else {
+            fill.style.transform = 'scaleX(' + (endPct / 100).toFixed(4) + ')';
+          }
+        }
+        const lu = document.getElementById('resultLevelUp');
+        if (lu) {
+          lu.classList.toggle('hidden', !(rr.levelsGained > 0));
+          if (rr.levelsGained === 1) lu.textContent = rpgT('LEVEL UP! 스탯 +' + rr.pointsGained, 'LEVEL UP! +' + rr.pointsGained + ' Stat Points');
+          else if (rr.levelsGained > 1) lu.textContent = rpgT('LEVEL UP! ×' + rr.levelsGained + ' · 스탯 +' + rr.pointsGained, 'LEVEL UP! ×' + rr.levelsGained + ' · +' + rr.pointsGained + ' Stat Points');
+        }
+        const ru = document.getElementById('resultRankUp');
+        if (ru) {
+          const show = !!rr.rankChanged;
+          ru.classList.toggle('hidden', !show);
+          if (show) {
+            const rb = rpgRankByKey(rr.rankBefore), ra = rpgRankByKey(rr.rankAfter);
+            ru.textContent = rpgT('랭크 승급! ' + rb.ko + ' → ' + ra.ko, 'RANK UP! ' + rb.en + ' → ' + ra.en);
+          }
+        }
+        const sh = document.getElementById('resultShadow');
+        if (sh) {
+          const show = !!rr.newShadow;
+          sh.classList.toggle('hidden', !show);
+          if (show) {
+            const def = RPG_SHADOW_MAP[rr.newShadow];
+            sh.textContent = rpgT('일어나라! ' + def.ko + ' 추출!', 'Arise! ' + def.en + ' extracted!');
+          }
+        }
+        const sb = document.getElementById('resultStatBtn');
+        if (sb) {
+          sb.textContent = rpgT('스탯 찍기', 'Spend Stats');
+          const pts = rpgHero(currentHero).statPoints;
+          sb.classList.toggle('pt-on', pts > 0);
+        }
+      }
+
+      // ---------- 언어 전환 즉시 반영 ----------
+      function rpgOnLanguageChanged() {
+        renderRpgHome();
+        renderBattleBuffs();
+        renderRpgModal();
+        if (rpgHelpStat) renderRpgHelp();
+      }
+
+      // ---------- UI 바인딩 (1회) ----------
+      function rpgBindUI() {
+        bindTap(document.getElementById('rpgBarLv'), () => rpgOpenModal('stats'));
+        bindTap(document.getElementById('rpgBarStats'), () => rpgOpenModal('stats'));
+        bindTap(document.getElementById('rpgBarShadows'), () => rpgOpenModal('shadows'));
+        bindTap(document.getElementById('rpgModalClose'), () => { AudioFX.phoneTap(); rpgCloseModal(); });
+        bindTap(document.getElementById('rpgTabStats'), () => { AudioFX.phoneTap(); rpgSetTab('stats'); });
+        bindTap(document.getElementById('rpgTabShadows'), () => { AudioFX.phoneTap(); rpgSetTab('shadows'); });
+        bindTap(document.getElementById('rpgResetBtn'), () => { AudioFX.phoneTap(); rpgResetStats(); });
+        bindTap(document.getElementById('resultStatBtn'), () => rpgOpenModal('stats'));
+        bindTap(document.getElementById('rpgHelpClose'), () => { AudioFX.phoneTap(); hideRpgHelp(); });
+        bindTap(document.getElementById('rpgHelp'), (e) => {
+          if (!e || !e.target || e.target === document.getElementById('rpgHelp')) hideRpgHelp();   // 바깥 탭으로 닫기
+        });
+        bindTap(document.getElementById('rpgModal'), (e) => {
+          if (!e || !e.target || e.target === document.getElementById('rpgModal')) rpgCloseModal();   // 바깥 탭으로 닫기
+        });
+        RPG_STATS.forEach((def) => {
+          bindTap(document.getElementById('rpgPlus_' + def.id), () => rpgAllocate(def.id));
+          bindTap(document.getElementById('rpgQ_' + def.id), () => { AudioFX.phoneTap(); rpgOpenHelp(def.id); });
+          bindTap(document.getElementById('rpgName_' + def.id), () => { AudioFX.phoneTap(); rpgOpenHelp(def.id); });
+        });
+        RPG_SHADOWS.forEach((def) => {
+          bindTap(document.getElementById('rpgSh_' + def.id), () => { AudioFX.phoneTap(); rpgToggleShadow(def.id); });
+        });
+      }
+      rpgBindUI();
 
       function syncViewportHeight() {
         const root = document.getElementById('gameRoot');
