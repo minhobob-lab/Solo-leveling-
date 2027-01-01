@@ -1203,6 +1203,89 @@
       .rpg-stat-pts { min-width: 28px; font-size: 9.5px; }
     }
 
+    /* ===== [v43] 그림자 군주(Lv.30+) 전용 필살기 — 최대 기력 150 · 영체화 / 종언의 빛 ===== */
+    /* 60fps: 키프레임/트랜지션은 transform·opacity 위주 (무거운 캔버스 필터·그림자 효과 추가 0) */
+    /* 1) 최대 기력 150 표시(세 자리 숫자) 줄바꿈 방지 */
+    #heroSpText { white-space: nowrap; }
+    /* 2) 7번째 전용 필살기 버튼 — 세로: 스킬창 맨 위 1줄 풀폭 / 가로: 하단 1줄 풀폭.
+          Lv.30 미만은 .hidden(display:none !important) → 기존 6개 버튼 레이아웃 100% 그대로! */
+    #skBtn6, .skill-btn.monarch-ult {
+      grid-column: 1 / -1;
+      display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 8px; border-radius: 11px;
+      border: 2px solid rgba(250, 204, 21, 0.92);
+      background: linear-gradient(90deg, rgba(59, 7, 100, 0.96) 0%, rgba(88, 28, 135, 0.96) 38%, rgba(66, 32, 6, 0.96) 100%);
+      color: #fef9c3;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.42), inset 0 0 12px rgba(168, 85, 247, 0.42);
+    }
+    .skill-btn.monarch-ult .sk-ult-tag {
+      flex: 0 0 auto; padding: 1px 6px; border-radius: 999px;
+      background: linear-gradient(180deg, #fde047, #f59e0b); color: #1c1917;
+      font-size: 8.5px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.3; white-space: nowrap;
+    }
+    .skill-btn.monarch-ult .sk-name {
+      flex: 0 0 auto; font-size: 13px; font-weight: 900; color: #fef9c3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 8px rgba(250, 204, 21, 0.75); line-height: 1.15; white-space: nowrap;
+    }
+    .skill-btn.monarch-ult .skill-cost { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: #fcd34d; }
+    .skill-btn.monarch-ult.ready {
+      position: relative; overflow: hidden;
+      border-color: #fde047; color: #ffffff;
+      background: linear-gradient(90deg, #4c1d95 0%, #7c3aed 30%, #b45309 70%, #d97706 100%);
+      text-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), 0 0 26px rgba(168, 85, 247, 0.6), inset 0 0 12px rgba(253, 224, 71, 0.45);
+    }
+    .skill-btn.monarch-ult.ready .sk-name { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(253, 224, 71, 0.7); }
+    .skill-btn.monarch-ult.ready .skill-cost { color: #fff7cc; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
+    .skill-btn.monarch-ult.ready::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(253,224,71,0.06) 0%, rgba(250,204,21,0.34) 55%, rgba(253,224,71,0.5) 100%);
+      will-change: opacity; transform: translateZ(0);
+      animation: v43UltGlow 0.85s infinite ease-in-out alternate; pointer-events: none;
+    }
+    .skill-btn.monarch-ult.ready > * { position: relative; z-index: 1; }
+    @keyframes v43UltGlow { 0% { opacity: 0.3; } 100% { opacity: 0.9; } }
+    html[lang="en"] .skill-btn.monarch-ult .sk-ult-tag { font-size: 7.5px; letter-spacing: 0; }
+    html[lang="en"] .skill-btn.monarch-ult .sk-name { font-size: 11px; letter-spacing: -0.01em; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #skBtn6 {
+        grid-column: 1 / 4 !important; grid-row: 5; width: 100%; height: 30px; min-height: 0;
+        padding: 2px 8px !important; flex-direction: row !important; gap: 6px !important; border-radius: 8px !important;
+      }
+      #skBtn6 .sk-name { font-size: 11.5px !important; }
+      #skBtn6 .sk-ult-tag { font-size: 7.5px; padding: 0 5px; }
+      #skBtn6 .skill-cost { font-size: 9px !important; }
+      html[lang="en"] #skBtn6 .sk-name { font-size: 10px !important; }
+    }
+    /* 3) 전투 구석 버프/디버프 칩 — 영체화!(각성) / 낙인!(보스) */
+    .monarch-fx-chip {
+      display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+      padding: 1px 6px; border-radius: 999px;
+      background: rgba(8, 6, 20, 0.84); border: 1.5px solid #e879f9;
+      color: #f5d0fe; font-size: 9px; font-weight: 900; line-height: 1.25; white-space: nowrap;
+      box-shadow: 0 0 10px rgba(232, 121, 249, 0.55);
+    }
+    .monarch-fx-chip.brand { border-color: #fde047; color: #fef08a; box-shadow: 0 0 10px rgba(250, 204, 21, 0.6); }
+    .monarch-fx-chip .monarch-fx-time { font-size: 8px; font-weight: 800; opacity: 0.88; }
+    /* 4) 스탯 모달 — 그림자 군주(Lv.30+) 안내 한 줄 */
+    .rpg-monarch-note {
+      flex: 0 0 auto; margin-top: 2px; padding: 4px 6px; border-radius: 8px; text-align: center;
+      border: 1px dashed rgba(250, 204, 21, 0.55);
+      background: linear-gradient(180deg, rgba(66, 32, 6, 0.55), rgba(30, 27, 75, 0.6));
+      color: #fde68a; font-size: 9.5px; font-weight: 800; line-height: 1.35; letter-spacing: -0.01em;
+      word-break: keep-all;
+    }
+    .rpg-monarch-note.on {
+      border-style: solid; border-color: #fde047; color: #fef9c3;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.35), inset 0 0 10px rgba(168, 85, 247, 0.35);
+    }
+    html[lang="en"] .rpg-monarch-note { font-size: 8.5px; letter-spacing: -0.02em; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .rpg-monarch-note { padding: 2px 5px; font-size: 8.5px; }
+      html[lang="en"] .rpg-monarch-note { font-size: 8px; }
+      .monarch-fx-chip { font-size: 8px; padding: 1px 5px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1250,6 +1333,7 @@
       <div id="battleBuffs" class="battle-buffs" aria-hidden="true">
         <div id="shieldBadge" class="shield-badge hidden"><span class="shield-ico">🛡️</span><span id="shieldBadgeTxt" class="shield-txt">보호막</span></div>
         <div id="shadowChips" class="shadow-chips hidden"></div>
+        <div id="monarchFxChip" class="monarch-fx-chip hidden"><span id="monarchFxChipTxt">영체화!</span><span id="monarchFxChipTime" class="monarch-fx-time">5.0s</span></div>
       </div>
 
       <div id="cutinLayer"><div id="cutinBanner" class="font-comic hidden">스킬 발동!</div></div>
@@ -1411,6 +1495,7 @@
                 <button type="button" id="rpgQ_int" class="rpg-stat-q">?</button>
               </div>
             </div>
+            <div id="rpgMonarchNote" class="rpg-monarch-note">그림자 군주(Lv.30+): 최대 기력 150 &amp; 전용 필살기 해금</div>
           </div>
           <div id="rpgShadowsPane" class="rpg-pane hidden">
             <div class="rpg-slot-row"><span id="rpgSlotTxt" class="rpg-slot-txt">장착 슬롯</span><span id="rpgSlotNum" class="rpg-slot-num">0/1</span></div>
@@ -1483,6 +1568,7 @@
             <div class="rpg-help-row"><span id="rpgHelpCapLbl" class="rpg-help-lbl">상한</span><span id="rpgHelpCap" class="rpg-help-val"></span></div>
             <div class="rpg-help-row rpg-help-now"><span id="rpgHelpNowLbl" class="rpg-help-lbl">현재 적용</span><span id="rpgHelpNow" class="rpg-help-val"></span></div>
             <div class="rpg-help-row hidden" id="rpgHelpShadowRow"><span id="rpgHelpShadowLbl" class="rpg-help-lbl">그림자 보너스</span><span id="rpgHelpShadow" class="rpg-help-val"></span></div>
+            <div class="rpg-help-row hidden" id="rpgHelpMonarchRow"><span id="rpgHelpMonarchLbl" class="rpg-help-lbl">그림자 군주</span><span id="rpgHelpMonarch" class="rpg-help-val"></span></div>
           </div>
           <button type="button" id="rpgHelpClose" class="primary-btn rpg-help-close font-comic">닫기</button>
         </div>
@@ -1491,6 +1577,8 @@
 
     <!-- HERO 3 SKILLS -->
     <div id="skillBar">
+      <!-- [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — Lv.30 미만은 .hidden(기존 6개 버튼 레이아웃 100% 그대로) -->
+      <button type="button" class="skill-btn monarch-ult hidden" id="skBtn6" data-sk="6"><span class="sk-ult-tag">그림자 군주 필살기</span><span class="sk-name">영체화 (6)</span><span class="skill-cost">기력 130</span></button>
       <button type="button" class="skill-btn" id="skBtn0" data-sk="0"><span class="sk-name">질주 찌르기 (3)</span><span class="skill-cost">기력 30</span></button>
       <button type="button" class="skill-btn" id="skBtn1" data-sk="1"><span class="sk-name">지배자의 손길 (4)</span><span class="skill-cost">기력 50</span></button>
       <button type="button" class="skill-btn" id="skBtn2" data-sk="2"><span class="sk-name">연속 단검 투척 (4)</span><span class="skill-cost">기력 65</span></button>
@@ -2062,10 +2150,13 @@
         '연환 베기': 'Tempest Flurry',
         '검의 춤 · 회피 일섬': 'Waltz of Blades',
         '빛의 검기 · 파갑': 'Radiant Break',
-        '빛의 비(光雨)': 'Sword of Light'
+        '빛의 비(光雨)': 'Sword of Light',
+        // [v43] 그림자 군주 전용 필살기 2종
+        '영체화': 'Shadow Manifestation',
+        '종언의 빛': 'Light of the End'
       };
-      const HERO_BTN_KO = ['질주 찌르기 (3)', '지배자의 손길 (4)', '연속 단검 투척 (4)', '그림자 교환 (4·회복)', '용의 공포 (5)', '일어나라! (5)'];
-      const HERO_BTN_EN = ['Dagger Dash (3)', "Ruler's Authority (4)", 'Dagger Toss (4)', 'Shadow Exchange (4·Heal)', "Dragon's Fear (5)", 'Arise! (5)'];
+      const HERO_BTN_KO = ['질주 찌르기 (3)', '지배자의 손길 (4)', '연속 단검 투척 (4)', '그림자 교환 (4·회복)', '용의 공포 (5)', '일어나라! (5)', '영체화 (6)'];
+      const HERO_BTN_EN = ['Dagger Dash (3)', "Ruler's Authority (4)", 'Dagger Toss (4)', 'Shadow Exchange (4·Heal)', "Dragon's Fear (5)", 'Arise! (5)', 'Manifestation (6)'];
 
       // 보스 스킬 48종 영문명 (10보스 × 스킬 순서)
       const I18N_SKILL_EN = {
@@ -2228,7 +2319,14 @@
         // 전투 시작 / 대사
         '왼손! 캐릭터 쪽 회피 버튼 (0.8초)!': 'LEFT HAND! Tap DODGE on your character side (0.8s)!',
         '오른손! 보스 쪽 공격 버튼 (0.8초)!': 'RIGHT HAND! Tap ATTACK on the boss side (0.8s)!',
-        '{stage} 출현! 오른손 공격, 왼손 방어!': '{stage} appears! Right hand: attack, left hand: defend!'
+        '{stage} 출현! 오른손 공격, 왼손 방어!': '{stage} appears! Right hand: attack, left hand: defend!',
+        // [v43] 그림자 군주(Lv.30+) 전용 필살기 · 최대 기력 150
+        '[필살기] {name}': '[ULTIMATE] {name}',
+        '그림자 군주 필살기': 'MONARCH ULTIMATE',
+        '영체화!': 'MANIFESTATION!',
+        '낙인!': 'BRANDED!',
+        '그림자 군주': 'Shadow Monarch',
+        '그림자 군주(Lv.30+): 최대 기력 150 & 전용 필살기 해금': 'Shadow Monarch (Lv.30+): Max Energy 150 & exclusive ultimate unlocked'
       };
 
       function t(key, vars) {
@@ -2276,7 +2374,8 @@
       function bannerTextsFor(kind, skill, pat, stepMs) {
         const isDef = kind === 'BOSS';
         const secStr = (stepMs / 1000).toFixed(2);
-        const main = isDef ? t('[보스 스킬] {name}', { name: trSkill(skill.name) }) : t('[스킬] {name}', { name: trSkill(skill.name) });
+        const main = isDef ? t('[보스 스킬] {name}', { name: trSkill(skill.name) })
+          : (skill.isMonarchUlt ? t('[필살기] {name}', { name: trSkill(skill.name) }) : t('[스킬] {name}', { name: trSkill(skill.name) }));   // [v43] 그림자 군주 필살기
         const extra = pat.decoys ? t(' + 함정 {n}', { n: pat.decoys }) : '';
         const sub = isDef
           ? t('{pat} · {sec}초씩 기억! ({count}개{extra})', { pat: patternLabel(pat.label), sec: secStr, count: skill.count, extra })
@@ -2318,8 +2417,16 @@
           const btn = document.getElementById('skBtn' + i);
           if (!btn) return;
           const nm = lang === 'en' ? h.btnEn[i] : h.btnKo[i];
-          btn.innerHTML = `<span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span>`;
+          if (sk.isMonarchUlt) {
+            // [v43] 그림자 군주 전용 7번째 필살기 — 황금·보라 전용 버튼 (설명은 title·aria-label)
+            btn.innerHTML = `<span class="sk-ult-tag">${t('그림자 군주 필살기')}</span><span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span>`;
+            const desc = lang === 'en' ? (sk.descEn || nm) : (sk.descKo || nm);
+            try { if (btn.setAttribute) { btn.setAttribute('title', desc); btn.setAttribute('aria-label', desc); } } catch (_) {}
+          } else {
+            btn.innerHTML = `<span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span>`;
+          }
         });
+        v43SyncMonarchUltUI();   // [v43] Lv.30+ 에서만 7번 필살기 버튼 표시
       }
       function syncLangToggleUI() {
         const pairs = [['langBtnKo', 'ko'], ['langBtnEn', 'en'], ['langBtnKoP', 'ko'], ['langBtnEnP', 'en']];
@@ -2446,7 +2553,12 @@
         { id: 'hero-sk-fear', name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f472b6',
           pts: [[73, 26], [60, 46], [86, 46], [64, 70], [82, 70]] },
         { id: 'hero-sk-arise', name: '일어나라! 그림자 군단', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#c084fc', isArise: true,
-          pts: [[60, 28], [86, 30], [73, 49], [60, 70], [86, 68]] }
+          pts: [[60, 28], [86, 30], [73, 49], [60, 70], [86, 68]] },
+        // [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 영체화 (기력 130 · 피해 310 · 6버튼 · 5초 각성 버프)
+        { id: 'hero-sk-manifestation', name: '영체화', cost: 130, count: 6, inputMs: 5200, dmg: 310, color: '#c084fc', isArise: true, isMonarchUlt: true, ultType: 'manifestation',
+          descKo: '영체화 — 기력 130 · 피해 310 · 6버튼 · 5초간 모든 공격·스킬 치명타 +40% & 피해 +25%',
+          descEn: 'Shadow Manifestation — Energy 130 · DMG 310 · 6 buttons · 5s: all attacks & skills crit +40% & damage +25%',
+          pts: [[73, 21], [60, 40], [60, 72], [86, 72], [86, 40], [73, 54]] }
       ];
 
       // ===== [차해인] 신규 플레이어블 주인공 — HERO_SKILLS 와 밸런스 1:1 동일 (cost/count/inputMs/dmg/heal/drainBossSp) =====
@@ -2463,10 +2575,15 @@
         { id: 'chaein-sk-break', name: '빛의 검기 · 파갑', cost: 90, count: 5, inputMs: 4600, dmg: 170, drainBossSp: 45, color: '#f97316',
           pts: [[73, 49], [73, 26], [86, 49], [73, 72], [60, 49]] },
         { id: 'chaein-sk-light', name: '빛의 비(光雨)', cost: 100, count: 5, inputMs: 4800, dmg: 220, color: '#fef08a', isArise: true,
-          pts: [[60, 27], [73, 52], [86, 27], [65, 70], [81, 70]] }
+          pts: [[60, 27], [73, 52], [86, 27], [65, 70], [81, 70]] },
+        // [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 종언의 빛 (기력 130 · 피해 310 · 6버튼 · 5초 낙인 디버프 · 성진우와 다른 전용 배치)
+        { id: 'chaein-sk-endlight', name: '종언의 빛', cost: 130, count: 6, inputMs: 5200, dmg: 310, color: '#fde047', isArise: true, isMonarchUlt: true, ultType: 'brand',
+          descKo: '종언의 빛 — 기력 130 · 피해 310 · 6버튼 · 5초간 낙인: 보스가 받는 피해 +25% & 치명타 +30%',
+          descEn: 'Light of the End — Energy 130 · DMG 310 · 6 buttons · 5s Branded: boss takes +25% damage & crit +30%',
+          pts: [[73, 22], [60, 36], [86, 36], [73, 50], [60, 64], [73, 77]] }
       ];
-      const CHAEIN_BTN_KO = ['섬광 돌진 (3)', '검무 (4)', '연환 베기 (4)', '검의 춤 (4·회복)', '빛의 검기 (5)', '빛의 비 (5)'];
-      const CHAEIN_BTN_EN = ['Flash Lunge (3)', 'Sword Dance (4)', 'Tempest Flurry (4)', 'Waltz of Blades (4·Heal)', 'Radiant Break (5)', 'Sword of Light (5)'];
+      const CHAEIN_BTN_KO = ['섬광 돌진 (3)', '검무 (4)', '연환 베기 (4)', '검의 춤 (4·회복)', '빛의 검기 (5)', '빛의 비 (5)', '종언의 빛 (6)'];
+      const CHAEIN_BTN_EN = ['Flash Lunge (3)', 'Sword Dance (4)', 'Tempest Flurry (4)', 'Waltz of Blades (4·Heal)', 'Radiant Break (5)', 'Sword of Light (5)', 'Light of the End (6)'];
 
       // [차해인] 10보스 클리어 해금 + 선택 영웅 저장 (sl_boss_rush_hero_v1: 'jinwoo' 기본 / 'chaein')
       const HERO_KEY = 'sl_boss_rush_hero_v1';
@@ -3332,9 +3449,16 @@
         'chaein-sk-flurry': 'videos/chaein-sk-flurry.mp4',
         'chaein-sk-waltz': 'videos/chaein-sk-waltz.mp4',
         'chaein-sk-break': 'videos/chaein-sk-break.mp4',
-        'chaein-sk-light': 'videos/chaein-sk-light.mp4'
+        'chaein-sk-light': 'videos/chaein-sk-light.mp4',
+        'hero-sk-manifestation': 'videos/hero-sk-manifestation.mp4',
+        'chaein-sk-endlight': 'videos/chaein-sk-endlight.mp4'
       };
       const ACTION_VIDEO_MAX_MS = 3200;
+      // [v43] 4초 그림자 군주 필살기 영상은 여유 있게 5.2초 타임아웃 (그 외 3.2초 그대로)
+      const ACTION_VIDEO_ULT_MAX_MS = { 'hero-sk-manifestation': 5200, 'chaein-sk-endlight': 5200 };
+      function actionVideoMaxMs(key) {
+        return Object.prototype.hasOwnProperty.call(ACTION_VIDEO_ULT_MAX_MS, key) ? ACTION_VIDEO_ULT_MAX_MS[key] : ACTION_VIDEO_MAX_MS;
+      }
       // [v32] 스킬 영상 첫 프레임 캐릭터 앵커 실측 (영상 정규화 [0..1] · cx 중심X · footY 발끝Y · charH 보이는키)
       //       66개 활성 영상(videos/*.mp4) · measure_video_anchors.py 로 생성 · downloads/v32-video-anchor-check.jpg 육안 확인
       const VIDEO_CHAR_ANCHOR = {
@@ -3370,7 +3494,8 @@
         'rakan-sk-3': { cx: 0.5008, footY: 0.9578, charH: 0.6907 }, 'rakan-sk-4': { cx: 0.4992, footY: 0.9578, charH: 0.6397 },
         'chaein-sk-flash': { cx: 0.5000, footY: 1.0000, charH: 0.8234 }, 'chaein-sk-dance': { cx: 0.5484, footY: 0.9605, charH: 0.9236 },
         'chaein-sk-flurry': { cx: 0.5000, footY: 1.0000, charH: 0.7821 }, 'chaein-sk-waltz': { cx: 0.4953, footY: 0.9613, charH: 0.9051 },
-        'chaein-sk-break': { cx: 0.4969, footY: 0.9631, charH: 0.7460 }, 'chaein-sk-light': { cx: 0.5234, footY: 0.8278, charH: 0.8278 }
+        'chaein-sk-break': { cx: 0.4969, footY: 0.9631, charH: 0.7460 }, 'chaein-sk-light': { cx: 0.5234, footY: 0.8278, charH: 0.8278 },
+        'hero-sk-manifestation': { cx: 0.5000, footY: 0.9600, charH: 0.8000 }, 'chaein-sk-endlight': { cx: 0.5000, footY: 0.9600, charH: 0.8000 }
       };
       // [v32] CHAR_IMAGES fb-* 스프라이트 실측 세로 알파 범위 [top, bot] (α≥64, 0..1) — PIL 실측
       //       보이는 키 = (bot-top)*h · 하단 투명 여백 = (1-bot)*h · 컷씬 발끝 보정 = 1-bot
@@ -3888,8 +4013,9 @@
         openCutinBanner(isHeroCut);                  // [웹툰 컷인] 중앙 가로 띠 열림 scaleY(0.08)→1 140ms
         actionVideoPlaying = true;
         applyVideoAlign(key);                        // [v32] 전투 화면 캐릭터 크기·시작 위치에 영상 자동 매칭
-        actionVideoDeadline = performance.now() + ACTION_VIDEO_MAX_MS;
-        actionVideoTimeout = setTimeout(() => finish(false), ACTION_VIDEO_MAX_MS);
+        const maxMs = actionVideoMaxMs(key);   // [v43] 필살기(4초) 5.2초 · 그 외 3.2초
+        actionVideoDeadline = performance.now() + maxMs;
+        actionVideoTimeout = setTimeout(() => finish(false), maxMs);
         try {
           actionVideo.muted = !!globalMuted;
           actionVideo.volume = 0.9;
@@ -4319,6 +4445,7 @@
           if (elapsed >= activeQuick.dur) resolveQuick(false);
         }
         if (groggy) tickGroggy();   // [v41] 그로기 3.0s 카운트다운(일시정지 중에는 tickGroggy 내부에서 멈춤)
+        v43TickMonarchFx();   // [v43] 영체화·낙인 5초 만료 + 남은 시간 표시
         if (!paused && activeSeq && phase === 'SEQ_INPUT') {
           const elapsed = performance.now() - activeSeq.inputStart;
           // [성능 최적화] 매 프레임(60fps) 같은 문자열 textContent 재대입 → 실제로 바뀔 때만 DOM 쓰기
@@ -4337,8 +4464,9 @@
         document.getElementById('playerHpBar').style.width = `${Math.max(0, heroHp/heroMaxHp*100)}%`;
         const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul); document.getElementById('bossHpText').textContent = `${Math.max(0, Math.round(bossHp))} / ${maxBhp}`;
         document.getElementById('bossHpBar').style.width = `${Math.max(0, bossHp/maxBhp*100)}%`;
-        document.getElementById('heroSpBar').style.width = `${Math.min(100, heroSp)}%`;
-        document.getElementById('heroSpText').textContent = `${Math.round(heroSp)}`;
+        const v43MaxSp = getHeroMaxSp(currentHero);   // [v43] 그림자 군주(Lv.30+) 150 · 그 외 100
+        document.getElementById('heroSpBar').style.width = `${Math.max(0, Math.min(100, (heroSp / v43MaxSp) * 100))}%`;
+        document.getElementById('heroSpText').textContent = v43MaxSp > 100 ? `${Math.round(heroSp)}/${v43MaxSp}` : `${Math.round(heroSp)}`;
         document.getElementById('bossSpBar').style.width = `${Math.min(100, bossSp)}%`;
         document.getElementById('bossSpText').textContent = `${Math.round(bossSp)}`;
         document.getElementById('comboText').textContent = combo;
@@ -4356,10 +4484,15 @@
         else { pill.textContent = info[0]; pill.style.color = info[1]; }
 
         let anyReady = false;
+        const v43UltOn = monarchUltUnlocked(currentHero);   // [v43] 그림자 군주(Lv.30+) 전용 필살기 해금 여부
         HERO_SKILLS.forEach((sk, i) => {
-          const ready = !actionVideoPlaying && !groggy && !groggyQueued && heroSp >= sk.cost && (phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT');
+          const unlocked = !sk.isMonarchUlt || v43UltOn;
+          const ready = unlocked && !actionVideoPlaying && !groggy && !groggyQueued && heroSp >= sk.cost && (phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT');
           if (ready) anyReady = true;
-          document.getElementById('skBtn' + i).classList.toggle('ready', ready);
+          const btn = document.getElementById('skBtn' + i);
+          if (!btn) return;
+          btn.classList.toggle('ready', ready);
+          if (sk.isMonarchUlt) btn.classList.toggle('hidden', !unlocked);
         });
 
         // [6] 스킬 발동 가능 시 지나가는 문구 1회 안내
@@ -4706,6 +4839,7 @@
               rpgBossHitThisStage = true;
               if (skill.heal) { heroHp = Math.min(heroMaxHp, heroHp + skill.heal); }
               if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - rpgBossDrain(skill.drainBossSp)); }   // [v41] 보스 기력(스태미나) -45 · [v42] 지능·실라드 반영
+              if (skill.isMonarchUlt) v43ActivateMonarchFx(skill);   // [v43] 영체화(각성 버프) · 낙인(디버프) 5초 — 필살기 자체 피해 계산 뒤 발동
               combo += skill.count; bestCombo = Math.max(bestCombo, combo);
               // [웹툰 컷인] 공격은 영상에서 끝났다 — 성진우는 여운 자세로 자연스럽게 idle 복귀 (hero-atk·skill_atk 중복 공격 모션 제거)
               heroPose = 'idle'; heroMot.type = 'idle';
@@ -5026,7 +5160,9 @@
       }
       // [v40] 현재 주인공 스킬 영상 키 (성진우 6종 / 차해인 6종 · 막기·회피 5프레임은 ACTION_VIDEOS 에 없어 제외)
       function stageHeroVideoKeys() {
-        return activeHeroSkills().map(s => s.id).filter(k => hasActionVideo(k));
+        // [v43] 그림자 군주(Lv.30+) 필살기 영상은 해금된 영웅(Lv.30+)일 때만 미리 받는다 (Lv.30 미만은 기존 6종 그대로)
+        const v43UltOn = monarchUltUnlocked(currentHero);
+        return activeHeroSkills().filter(s => !s.isMonarchUlt || v43UltOn).map(s => s.id).filter(k => hasActionVideo(k));
       }
       function startStageLoad(st, onLoaded) {
         cleanupStagePreloadVideos();
@@ -5150,6 +5286,7 @@
         bindTap(document.getElementById('skBtn' + i), () => { AudioFX.phoneTap();
           const sk = activeHeroSkills()[i];
           if (!sk) return;
+          if (sk.isMonarchUlt && !monarchUltUnlocked(currentHero)) return;   // [v43] Lv.30 미만은 그림자 군주 전용 필살기 사용 불가
           if (paused || heroSp < sk.cost) return;
           if (!(phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT')) return;
           if (actionVideoPlaying) return;   // ★ [버튼 먼저 → 영상 나중] 스킬 영상 재생 중에는 스킬 버튼 입력 차단 (턴 타이머 중복 방지)
@@ -5342,6 +5479,86 @@
       });
 
 
+      // ============================================================
+      // [v43] 그림자 군주(Lv.30+) 전용 필살기 — 최대 기력 150 · 영체화(각성 버프) / 종언의 빛(낙인 디버프)
+      //   · 최대 기력: Lv.30+(그림자 군주) 150 · 그 외 100  → getHeroMaxSp(heroId)
+      //   · 7번째 스킬: 성진우 '영체화'(hero-sk-manifestation · 기력 130 · 피해 310 · 6버튼)
+      //                 차해인 '종언의 빛'(chaein-sk-endlight · 기력 130 · 피해 310 · 6버튼)
+      //   · 발동 후 5초: 영체화 = 모든 공격·스킬 치명타 +40% & 피해 +25%
+      //                  낙인   = 보스가 받는 모든 피해 +25% & 치명타 +30%
+      //   · 전투 루프 추가 비용 최소: 상태 1개(v43MonarchFx) + 시간 비교만 (60fps 유지)
+      // ============================================================
+      const V43_MONARCH_LEVEL = 30;
+      const V43_BASE_MAX_SP = 100;
+      const V43_MONARCH_MAX_SP = 150;
+      const V43_FX_MS = 5000;
+      const V43_DMG_MUL = 1.25;
+      const V43_CRIT_ADD = { manifestation: 0.40, brand: 0.30 };
+      let v43MonarchFx = null;   // { type: 'manifestation' | 'brand', until: performance.now() + 5000 }
+
+      // 영웅의 RPG 레벨 (Lv.30 이상 = 그림자 군주)
+      function v43HeroLevel(heroId) {
+        try {
+          const st = rpgLoad();
+          const id = (heroId === 'chaein') ? 'chaein' : (heroId === 'jinwoo' ? 'jinwoo' : (currentHero === 'chaein' ? 'chaein' : 'jinwoo'));
+          const h = (st && st.heroes) ? st.heroes[id] : null;
+          return (h && typeof h.level === 'number' && isFinite(h.level)) ? h.level : 1;
+        } catch (_) { return 1; }
+      }
+      // [v43] 최대 기력 — 그림자 군주(Lv.30+) 150 · 그 외 100
+      function getHeroMaxSp(heroId) {
+        return v43HeroLevel(heroId) >= V43_MONARCH_LEVEL ? V43_MONARCH_MAX_SP : V43_BASE_MAX_SP;
+      }
+      function monarchUltUnlocked(heroId) { return v43HeroLevel(heroId) >= V43_MONARCH_LEVEL; }
+      // 7번째 전용 필살기 버튼은 Lv.30+ 에서만 표시 (Lv.30 미만은 기존 6개 버튼 그대로)
+      function v43SyncMonarchUltUI() {
+        const btn = document.getElementById('skBtn6');
+        if (btn) btn.classList.toggle('hidden', !monarchUltUnlocked(currentHero));
+      }
+      // ---------- 영체화(각성 버프) · 낙인(디버프) 5초 ----------
+      function v43MonarchFxActive() {
+        if (!v43MonarchFx) return false;
+        return performance.now() < v43MonarchFx.until;
+      }
+      function v43DamageMul() { return v43MonarchFxActive() ? V43_DMG_MUL : 1; }
+      function v43CritBonus() {
+        if (!v43MonarchFxActive()) return 0;
+        return V43_CRIT_ADD[v43MonarchFx.type] || 0;
+      }
+      function v43ActivateMonarchFx(skill) {
+        const type = (skill && skill.ultType === 'brand') ? 'brand' : 'manifestation';
+        v43MonarchFx = { type: type, until: performance.now() + V43_FX_MS };
+        renderBattleBuffs();
+      }
+      function v43ResetMonarchFx() { v43MonarchFx = null; }
+      // 매 프레임(tickFrameTimeouts) — 5초 만료 시 칩 제거 + 남은 시간 갱신
+      function v43TickMonarchFx() {
+        if (!v43MonarchFx) return;
+        const remain = v43MonarchFx.until - performance.now();
+        if (remain <= 0) {
+          v43MonarchFx = null;
+          renderBattleBuffs();
+          return;
+        }
+        const secTxt = (Math.ceil(remain / 100) / 10).toFixed(1) + 's';
+        const timeEl = document.getElementById('monarchFxChipTime');
+        if (timeEl && timeEl.textContent !== secTxt) timeEl.textContent = secTxt;
+      }
+      // 전투 구석 칩 (renderBattleBuffs 끝에서 호출 · 언어 전환 시에도 즉시 재번역)
+      function v43RenderMonarchChip() {
+        const chip = document.getElementById('monarchFxChip');
+        if (!chip) return;
+        const active = v43MonarchFxActive();
+        chip.classList.toggle('hidden', !active);
+        const type = active && v43MonarchFx ? v43MonarchFx.type : '';
+        chip.classList.toggle('manifestation', type === 'manifestation');
+        chip.classList.toggle('brand', type === 'brand');
+        if (!active) return;
+        const txt = document.getElementById('monarchFxChipTxt');
+        if (txt) txt.textContent = type === 'brand' ? t('낙인!') : t('영체화!');
+        const timeEl = document.getElementById('monarchFxChipTime');
+        if (timeEl) timeEl.textContent = (Math.ceil(Math.max(0, v43MonarchFx.until - performance.now()) / 100) / 10).toFixed(1) + 's';
+      }
       // ============================================================
       // [v42] 성장형 RPG — 영웅별 레벨/EXP/스탯(4종 + 설명 팝업) · 보스 그림자 추출·장착
       //   · 저장: localStorage['sl_boss_rush_rpg_v1'] — heroes.jinwoo / heroes.chaein 완전 분리, unlockedShadows 만 계정 공통
@@ -5670,25 +5887,27 @@
 
       function rpgBasicAttack(base) {
         const b = heroBuild || rpgBuildFor(currentHero);
-        let dmg = Math.max(1, Math.round(base * b.atkMul));
+        let dmg = Math.max(1, Math.round(base * b.atkMul * v43DamageMul()));   // [v43] 영체화·낙인 피해 +25%
         let crit = false;
-        if (b.critChance > 0 && Math.random() < b.critChance) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
+        const v43Crit = b.critChance + v43CritBonus();                        // [v43] 영체화 치명타 +40% · 낙인 +30%
+        if (v43Crit > 0 && Math.random() < v43Crit) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
         return { dmg: dmg, crit: crit };
       }
       function rpgSkillDamage(base) {
         const b = heroBuild || rpgBuildFor(currentHero);
-        let dmg = Math.max(1, Math.round(base * b.skillMul));
+        let dmg = Math.max(1, Math.round(base * b.skillMul * v43DamageMul()));   // [v43] 영체화·낙인 피해 +25%
         let crit = false;
-        if (b.critChance > 0 && Math.random() < b.critChance) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
+        const v43Crit = b.critChance + v43CritBonus();
+        if (v43Crit > 0 && Math.random() < v43Crit) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
         return { dmg: dmg, crit: crit };
       }
       function rpgGroggyDamage(base) {
         const b = heroBuild || rpgBuildFor(currentHero);
-        return Math.max(1, Math.round(base * b.groggyMul));
+        return Math.max(1, Math.round(base * b.groggyMul * v43DamageMul()));   // [v43] 영체화·낙인 피해 +25%
       }
       function rpgGainSp(base) {
         const b = heroBuild || rpgBuildFor(currentHero);
-        return Math.min(100, heroSp + base * b.spGainMul);
+        return Math.min(getHeroMaxSp(currentHero), heroSp + base * b.spGainMul);   // [v43] 그림자 군주(Lv.30+) 최대 기력 150
       }
       function rpgBossDrain(base) {
         const b = heroBuild || rpgBuildFor(currentHero);
@@ -5716,6 +5935,7 @@
       function rpgBeginStage() {
         if (rpgModalOpen) rpgCloseModal();
         if (rpgExpAnimTimer !== null) { clearTimeout(rpgExpAnimTimer); rpgExpAnimTimer = null; }
+        v43ResetMonarchFx();   // [v43] 이전 스테이지의 영체화·낙인 5초 효과 초기화
         heroBuild = rpgBuildFor(currentHero);
         heroMaxHp = Math.max(1, stage.heroHp + heroBuild.hpBonus);
         rpgBossHitThisStage = false;
@@ -5785,6 +6005,11 @@
         rpgSetAria('rpgBarLv', rpgT('랭크·레벨·경험치 — 스탯 창 열기', 'Rank, level & EXP — open stats'));
         rpgSetAria('rpgBarStats', rpgT('스탯 창 열기', 'Open stats'));
         rpgSetAria('rpgBarShadows', rpgT('그림자 창 열기', 'Open shadows'));
+        const monNote = document.getElementById('rpgMonarchNote');   // [v43] 그림자 군주(Lv.30+) 안내 한 줄
+        if (monNote) {
+          monNote.textContent = rpgT('그림자 군주(Lv.30+): 최대 기력 150 & 전용 필살기 해금', 'Shadow Monarch (Lv.30+): Max Energy 150 & exclusive ultimate unlocked');
+          monNote.classList.toggle('on', h.level >= V43_MONARCH_LEVEL);
+        }
       }
       function setRpgExpFill(id, h) {
         const el = document.getElementById(id);
@@ -5816,6 +6041,7 @@
         const sb = document.getElementById('shieldBadge');
         if (sb) sb.classList.toggle('hidden', !(rpgShieldActive && heroBuild && heroBuild.shield));
         rpgSetText('shieldBadgeTxt', rpgT('보호막', 'Shield'));
+        v43RenderMonarchChip();   // [v43] 영체화! / 낙인! 버프·디버프 칩
       }
 
       // ---------- 스탯·그림자 모달 ----------
@@ -5980,6 +6206,9 @@
         rpgSetText('rpgHelpShadowLbl', rpgT('그림자 보너스', 'Shadow bonus'));
         rpgSetText('rpgHelpShadow', sh.text);
         rpgShowEl('rpgHelpShadowRow', sh.has);
+        rpgSetText('rpgHelpMonarchLbl', rpgT('그림자 군주', 'Shadow Monarch'));
+        rpgSetText('rpgHelpMonarch', rpgT('그림자 군주(Lv.30+): 최대 기력 150 & 전용 필살기 해금', 'Shadow Monarch (Lv.30+): Max Energy 150 & exclusive ultimate unlocked'));
+        rpgShowEl('rpgHelpMonarchRow', def.id === 'int');   // [v43] 지능(기력) 설명에 그림자 군주 안내 한 줄
         rpgSetText('rpgHelpClose', rpgT('닫기', 'Close'));
         const box = document.getElementById('rpgHelpBox');
         if (box && box.dataset) box.dataset.stat = def.id;
