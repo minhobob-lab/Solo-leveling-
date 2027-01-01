@@ -848,6 +848,73 @@
       transition: width 140ms linear; }
     #stageLoadOverlay.load-chaein .stage-load-fill { background: linear-gradient(90deg, #fbbf24 0%, #fef08a 100%); }
     .stage-load-status { font-size: clamp(11px, 3.2vw, 14px); color: #cbd5e1; letter-spacing: 0.04em; }
+    /* ===== [v41] 저스트 패링(수축 링 PERFECT 존) + 그로기 폭딜 타임 ===== */
+    /* 방어/회피 퀵 버튼의 목표 원(버튼 테두리) — 수축 링이 여기 닿는 순간이 PERFECT 존 */
+    .quick-btn .parry-target {
+      position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+      border: 2px solid rgba(253,224,71,0.55); opacity: 0.6;
+      transition: opacity 120ms ease-out;
+    }
+    /* PERFECT 존 진입: 테두리·수축 링 금색 발광 + 목표 원 펄스 (transform/opacity GPU) */
+    .quick-btn.def.perfect-zone { border-color: #fde047; box-shadow: 0 0 34px rgba(253,224,71,1.0); }
+    .quick-btn.def.perfect-zone .quick-ring { border-color: #fde047; box-shadow: 0 0 16px rgba(253,224,71,0.95); }
+    .quick-btn.def.perfect-zone .parry-target { opacity: 1; animation: parryPulse 150ms ease-in-out infinite alternate; }
+    @keyframes parryPulse {
+      from { transform: scale(0.96); opacity: 0.8; }
+      to { transform: scale(1.07); opacity: 1; }
+    }
+    /* PERFECT! 팝업 — 금빛 대형 팝 */
+    .sfx-pop.perfect-pop { font-size: 31px; letter-spacing: 0.02em; color: #fde047; animation: perfectPop 0.72s cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes perfectPop {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-8deg); opacity: 0; }
+      22% { transform: translate(-50%, -50%) scale(1.35) rotate(3deg); opacity: 1; }
+      45% { transform: translate(-50%, -50%) scale(1.0) rotate(0deg); opacity: 1; }
+      100% { transform: translate(-50%, -130%) scale(1.05); opacity: 0; }
+    }
+    /* 그로기 폭딜 타임 배너 + 3.0s 카운트다운 게이지 + RUSH 콤보 */
+    #groggyLayer {
+      position: absolute; inset: 0; z-index: 32; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding-top: 3.5%; gap: 6px;
+    }
+    #groggyBanner {
+      font-size: clamp(26px, 7.4vw, 52px); line-height: 1.05; font-weight: 900; letter-spacing: 0.04em;
+      color: #fef08a;
+      text-shadow: 0 0 16px rgba(250,204,21,0.95), 0 0 34px rgba(245,158,11,0.8), 0 2px 0 rgba(69,26,3,0.9);
+      animation: groggyPop 260ms cubic-bezier(.16,1,.3,1) both, groggyGlow 360ms ease-in-out 260ms infinite alternate;
+      will-change: transform, opacity;
+    }
+    @keyframes groggyPop { from { transform: scale(1.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes groggyGlow { from { transform: scale(1); opacity: 0.92; } to { transform: scale(1.045); opacity: 1; } }
+    #groggyGauge {
+      width: min(64%, 340px); height: 12px; border-radius: 999px; overflow: hidden;
+      background: rgba(15,23,42,0.82); border: 2px solid rgba(250,204,21,0.9);
+      box-shadow: 0 0 16px rgba(250,204,21,0.55);
+    }
+    #groggyFill {
+      width: 100%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b 0%, #facc15 55%, #fff7cc 100%);
+      transform-origin: left center; transform: scaleX(1); will-change: transform;
+    }
+    #groggyCombo {
+      font-size: clamp(22px, 6.2vw, 42px); line-height: 1.05; color: #fde047;
+      text-shadow: 0 0 14px rgba(250,204,21,0.95), 0 2px 0 rgba(69,26,3,0.9);
+    }
+    #groggyTimer { font-size: clamp(11px, 3vw, 15px); font-weight: 800; color: #fef3c7; letter-spacing: 0.06em; text-shadow: 0 0 10px rgba(250,204,21,0.8); }
+    /* 그로기 동안 전투창 황금 테두리 + 보스 미세 흔들림(GPU transform) */
+    #stagePanel.groggy {
+      border-color: #facc15;
+      box-shadow: inset 0 0 0 2px rgba(250,204,21,0.9), inset 0 0 42px rgba(250,204,21,0.28);
+    }
+    #stagePanel.groggy #battleCanvas { animation: groggyBossShake 150ms linear infinite; }
+    @keyframes groggyBossShake {
+      0% { transform: translate3d(0, 0, 0); }
+      25% { transform: translate3d(1.6px, -1px, 0); }
+      50% { transform: translate3d(-1.6px, 1px, 0); }
+      75% { transform: translate3d(1px, 1px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    html[lang="en"] #groggyBanner { font-size: clamp(22px, 6.4vw, 46px); letter-spacing: 0.02em; }
   </style>
 </head>
 <body>
@@ -909,6 +976,12 @@
       </div>
       <div id="sfxLayer"></div>
       <div id="qteLayer"></div>
+      <div id="groggyLayer" class="hidden" aria-live="polite">
+        <div id="groggyBanner" class="font-comic">그로기! 연타!</div>
+        <div id="groggyGauge"><div id="groggyFill"></div></div>
+        <div id="groggyCombo" class="font-comic">RUSH x0</div>
+        <div id="groggyTimer">3.0s</div>
+      </div>
 
       <!-- START OVERLAY -->
       <div id="startOverlay" class="overlay">
@@ -1448,6 +1521,50 @@
             noiseBurst(380, 1.0, 0.18, 0.22, 'lowpass', 90);
             subPunch(110, 42, 0.22, 0.25);
           },
+          perfectParry() {
+            // [v41] 저스트 패링 PERFECT — 짧은 금속성 챠임 (음소거 시 ensure() 가 null → 무음)
+            const c = ensure();
+            if (!c) return;
+            try {
+              const t = c.currentTime;
+              [[1320, 0.18, 0.20], [1760, 0.24, 0.17], [2640, 0.28, 0.12], [3520, 0.20, 0.07]].forEach(([f, d, v], i) => {
+                const o = c.createOscillator(); const g = c.createGain();
+                o.type = i < 2 ? 'triangle' : 'sine';
+                o.frequency.setValueAtTime(f, t + i * 0.032);
+                g.gain.setValueAtTime(0.0001, t + i * 0.032);
+                g.gain.exponentialRampToValueAtTime(v, t + i * 0.032 + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0008, t + i * 0.032 + d);
+                o.connect(g); g.connect(master || c.destination);
+                o.start(t + i * 0.032); o.stop(t + i * 0.032 + d + 0.02);
+              });
+              tone(880, 0.30, 0.13, 'sine'); tone(1318.5, 0.34, 0.11, 'sine');
+            } catch (_) {}
+          },
+          groggyStart() {
+            // [v41] 그로기 진입 — 짧은 저음 붐 (음소거 존중)
+            if (!ensure()) return;
+            subPunch(150, 40, 0.45, 0.55);
+            noiseBurst(900, 0.8, 0.32, 0.30, 'lowpass', 120);
+            metalClang(392, 0.5, 0.12);
+          },
+          groggyTick(n) {
+            // [v41] 그로기 연타 타격 틱 — 연타할수록 상승 피치 (음소거 존중)
+            const c = ensure();
+            if (!c) return;
+            try {
+              const t = c.currentTime;
+              const f = 520 + Math.min(20, n) * 48;
+              const o = c.createOscillator(); const g = c.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(f, t);
+              o.frequency.exponentialRampToValueAtTime(f * 1.25, t + 0.05);
+              g.gain.setValueAtTime(0.26, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+              o.connect(g); g.connect(master || c.destination);
+              o.start(t); o.stop(t + 0.09);
+            } catch (_) {}
+            noiseBurst(2200, 1.2, 0.05, 0.2, 'bandpass', 900);
+          },
           win() {
             [440, 554, 659, 880].forEach((f, i) => setTimeout(() => metalClang(f, 0.45, 0.14), i * 110));
           }
@@ -1655,6 +1772,9 @@
         '스킬 피격! -{dmg}': 'SKILL HIT! -{dmg}',
         '완벽 회피 반격! -28': 'PERFECT DODGE! -28',
         '완벽 막기 반격! -28': 'PERFECT BLOCK! -28',
+        // [v41] 저스트 패링 + 그로기 폭딜 타임
+        '퍼펙트!': 'PERFECT!',
+        '그로기! 연타!': 'GROGGY! RUSH!',
         // 전투 시작 / 대사
         '왼손! 캐릭터 쪽 회피 버튼 (0.8초)!': 'LEFT HAND! Tap DODGE on your character side (0.8s)!',
         '오른손! 보스 쪽 공격 버튼 (0.8초)!': 'RIGHT HAND! Tap ATTACK on the boss side (0.8s)!',
@@ -1721,7 +1841,8 @@
       }
       function quickBtnHTML(isDef) {
         const sec = (currentDiff.quickMs / 1000).toFixed(2).replace(/\.00$/, '');
-        return `<div class="quick-ring" style="color:${isDef ? '#f43f5e' : '#22d3ee'}"></div>
+        // [v41] 방어/회피 버튼에만 PERFECT 목표 원(.parry-target) — 수축 링(.quick-ring)이 여기 겹치면 PERFECT
+        return `${isDef ? '<div class="parry-target"></div>' : ''}<div class="quick-ring" style="color:${isDef ? '#f43f5e' : '#22d3ee'}"></div>
           <span class="k-label">${t('{sec}초!', { sec })}</span>
           <span class="k-main">${t(isDef ? '회피!' : '공격!')}</span>`;
       }
@@ -1831,6 +1952,11 @@
         }
         if (activeQuick && activeQuick.el && !activeQuick.isSkillStep) {
           activeQuick.el.innerHTML = quickBtnHTML(activeQuick.kind === 'DEF');
+          activeQuick.ringEl = activeQuick.el.querySelector('.quick-ring');   // [v41] HTML 재생성 뒤 수축 링 참조 갱신
+        }
+        if (groggy) {   // [v41] 그로기 중 언어 전환 → 배너 문구 즉시 번역
+          const gb = document.getElementById('groggyBanner');
+          if (gb) gb.textContent = t('그로기! 연타!');
         }
         const ro = document.getElementById('resultOverlay');
         if (lastResult && ro && !ro.classList.contains('hidden')) applyResultText();
@@ -1846,10 +1972,11 @@
 
       // 난이도 4단계 설정
       const DIFFS = {
-        easy:    { label: '쉬움',    quickMs: 1100, previewMs: 440, bossHpMul: 0.85, bossDmgMul: 0.78 },
-        normal:  { label: '보통',    quickMs: 800,  previewMs: 340, bossHpMul: 1.0,  bossDmgMul: 1.0  },
-        hard:    { label: '어려움',  quickMs: 650,  previewMs: 270, bossHpMul: 1.25, bossDmgMul: 1.22 },
-        monarch: { label: '군주(헬)', quickMs: 520,  previewMs: 210, bossHpMul: 1.5,  bossDmgMul: 1.45 }
+        // [v41] parryMs = 저스트 패링 PERFECT 존(실시간 ms). 쉬움 240 · 보통 210 · 어려움 180 · 군주 150 (난이도 공정 조정)
+        easy:    { label: '쉬움',    quickMs: 1100, previewMs: 440, bossHpMul: 0.85, bossDmgMul: 0.78, parryMs: 240 },
+        normal:  { label: '보통',    quickMs: 800,  previewMs: 340, bossHpMul: 1.0,  bossDmgMul: 1.0,  parryMs: 210 },
+        hard:    { label: '어려움',  quickMs: 650,  previewMs: 270, bossHpMul: 1.25, bossDmgMul: 1.22, parryMs: 180 },
+        monarch: { label: '군주(헬)', quickMs: 520,  previewMs: 210, bossHpMul: 1.5,  bossDmgMul: 1.45, parryMs: 150 }
       };
       let currentDiffKey = 'normal';
       let currentDiff = DIFFS.normal;
@@ -2166,8 +2293,21 @@
 
       // 상태
       let stageIdx = 0, stage = STAGES[0];
-      let heroHp = 135, bossHp = 280, heroSp = 0, bossSp = 0;
+      // [v41] bossSp = 보스 기력(스태미나 0~100 · 100 에서 시작해 공격·저스트 패링·기력 흡수 스킬로 감소 → 0 이면 그로기)
+      //       bossCharge = 기존 보스 스킬 게이지(0→100 이면 보스 스킬 발동) — 규칙·수치 100% 그대로, 변수 이름만 분리
+      let heroHp = 135, bossHp = 280, heroSp = 0, bossSp = 100, bossCharge = 0;
       let skillAnnounced = false;
+      // [v41] 그로기 폭딜 타임 상태
+      let groggy = null, groggyQueued = false;
+      const GROGGY_MS = 3000;              // 그로기 지속 3.0초
+      const GROGGY_AFTER_MS = 420;         // 그로기 종료 후 다음 턴까지 여유
+      const BOSS_STA_ATK_HIT = 6;          // 일반 공격 성공 시 보스 기력 감소
+      const BOSS_STA_DEF_HIT = 3;          // 일반 막기/회피 성공 시 보스 기력 소폭 감소
+      const BOSS_STA_PARRY = 15;           // 저스트 패링 PERFECT 시 보스 기력 추가 감소
+      const PARRY_HEAL = 7;                // 저스트 패링 PERFECT 체력 회복
+      const PARRY_HITSTOP = 0.14;          // 저스트 패링 슬로모션(히트스톱) 140ms
+      const PARRY_EXTRA_TURN_MS = 140;     // 저스트 패링 후 다음 턴 여유(+140ms)
+      const GROGGY_VIB_MIN_GAP_MS = 45;    // 그로기 연타 진동 최소 간격
       let combo = 0, bestCombo = 0, misses = 0;
       let phase = 'IDLE'; // IDLE, QUICK_ATK, QUICK_DEF, SEQ_PREVIEW, SEQ_INPUT, WAIT, ENDED
       let heroPose = 'idle', bossPose = 'idle', poseTimer = 0;
@@ -2542,6 +2682,12 @@
         void f.offsetWidth;
         f.classList.add('flash-active');
       }
+      // ===== [v41] 폰 진동 안전 헬퍼 — 미지원·권한 거부·예외 모두 조용히 무시 =====
+      function safeVibrate(pattern) {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+        } catch (_) {}
+      }
       // ============================================================
       // [v38] 전투화면(#stagePanel) 울림 엔진 — rAF + translate3d 감쇠 진동 (GPU 합성 · 60fps 렉 0)
       //   · 클래스 애니메이션 대신 인라인 transform 을 프레임마다 갱신 → 종료 시 정확히 '' 로 원위치 복귀
@@ -2554,7 +2700,9 @@
         ult:   { dur: 360, amp: 6.8,  freq: 11, ampY: 0.6 },    // 궁극기 (isArise) — 살짝 더 묵직
         block: { dur: 220, amp: 4.4,  freq: 19, ampY: 0.4 },    // 스킬 막기 — 단단하고 짧은 떨림
         evade: { dur: 220, amp: 3.6,  freq: 17, ampY: 0.35 },   // 스킬 회피 — 가볍게
-        hit:   { dur: 360, amp: 7.2,  freq: 12, ampY: 0.65 }    // 보스 스킬 피격 — 가장 묵직
+        hit:   { dur: 360, amp: 7.2,  freq: 12, ampY: 0.65 },   // 보스 스킬 피격 — 가장 묵직
+        parry: { dur: 200, amp: 4.8,  freq: 21, ampY: 0.45 },   // [v41] 저스트 패링 PERFECT — 짧고 선명한 떨림
+        groggyTick: { dur: 120, amp: 2.4, freq: 24, ampY: 0.4 } // [v41] 그로기 연타 — 미세 떨림
       };
       let stageTremorRaf = 0;
       function stopStageTremor() {
@@ -2585,9 +2733,9 @@
         stageTremorRaf = requestAnimationFrame(step);
       }
       function shake() { stageTremor('quick'); }
-      function sfx(txt, col, xPct, yPct) {
+      function sfx(txt, col, xPct, yPct, cls) {
         const d = document.createElement('div');
-        d.className = 'sfx-pop font-comic';
+        d.className = 'sfx-pop font-comic' + (cls ? ' ' + cls : '');
         d.style.left = xPct + '%'; d.style.top = yPct + '%';
         d.style.color = col; d.style.textShadow = '0 0 14px ' + col;
         d.textContent = txt;
@@ -3698,13 +3846,25 @@
 
       // 캔버스를 그리지 않는 프레임(영상 재생 중 등)에도 시간 제한만은 계속 처리한다.
       function tickFrameTimeouts() {
-        // [4] 0.5초 일반 공격/방어 링
+        // [4] 0.8초 일반 공격/방어 링
         if (activeQuick) {
           const elapsed = performance.now() - activeQuick.start;
           const p = Math.min(1, elapsed / activeQuick.dur);
-          activeQuick.ringEl.style.transform = `scale(${1.65 - p * 0.7})`;
+          if (activeQuick.kind === 'DEF' && !activeQuick.isSkillStep) {
+            // [v41] 저스트 패링 수축 링: 바깥(1.85) → 버튼 테두리(0.795) 로 수축, PERFECT 존에서 금색 발광 + 미세 펄스
+            const ps = activeQuick.perfectStartP;
+            if (p < ps) {
+              activeQuick.ringEl.style.transform = `scale(${(1.85 - (p / ps) * 1.055).toFixed(3)})`;
+            } else {
+              if (!activeQuick.perfectZone) { activeQuick.perfectZone = true; activeQuick.el.classList.add('perfect-zone'); }
+              activeQuick.ringEl.style.transform = `scale(${(0.795 + 0.02 * Math.sin((elapsed - activeQuick.perfectAt) / 55)).toFixed(3)})`;
+            }
+          } else {
+            activeQuick.ringEl.style.transform = `scale(${1.65 - p * 0.7})`;
+          }
           if (elapsed >= activeQuick.dur) resolveQuick(false);
         }
+        if (groggy) tickGroggy();   // [v41] 그로기 3.0s 카운트다운(일시정지 중에는 tickGroggy 내부에서 멈춤)
         if (!paused && activeSeq && phase === 'SEQ_INPUT') {
           const elapsed = performance.now() - activeSeq.inputStart;
           // [성능 최적화] 매 프레임(60fps) 같은 문자열 textContent 재대입 → 실제로 바뀔 때만 DOM 쓰기
@@ -3738,11 +3898,12 @@
           ENDED: [t('전투 종료'), '#94a3b8']
         };
         const info = map[phase] || [t('전투 중'), '#e2e8f0'];
-        pill.textContent = info[0]; pill.style.color = info[1];
+        if (groggy) { pill.textContent = t('그로기! 연타!'); pill.style.color = '#fde047'; }
+        else { pill.textContent = info[0]; pill.style.color = info[1]; }
 
         let anyReady = false;
         HERO_SKILLS.forEach((sk, i) => {
-          const ready = !actionVideoPlaying && heroSp >= sk.cost && (phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT');
+          const ready = !actionVideoPlaying && !groggy && !groggyQueued && heroSp >= sk.cost && (phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT');
           if (ready) anyReady = true;
           document.getElementById('skBtn' + i).classList.toggle('ready', ready);
         });
@@ -3760,6 +3921,7 @@
       function checkEnd() {
         if (bossHp <= 0) {
           bossHp = 0; phase = 'ENDED';
+          clearGroggy();   // [v41] 그로기 도중 승리해도 배너·테두리 즉시 정리
           cancelStageLoad(); cleanupStagePreloadVideos();
           clearTimers(); clearQte(); stopActionVideo(); updateHud();
           AudioFX.win(); flash('rgba(168,85,247,0.45)');
@@ -3774,6 +3936,7 @@
         }
         if (heroHp <= 0) {
           heroHp = 0; phase = 'ENDED';
+          clearGroggy();   // [v41] 패배 시에도 그로기 정리
           cancelStageLoad(); cleanupStagePreloadVideos();
           clearTimers(); clearQte(); stopActionVideo(); updateHud();
           lastResult = { cleared: false };
@@ -3802,7 +3965,14 @@
         btn.innerHTML = quickBtnHTML(isDef);
         qteLayer.appendChild(btn);
 
-        activeQuick = { kind, el: btn, ringEl: btn.querySelector('.quick-ring'), start: performance.now(), dur: currentDiff.quickMs, x, y };
+        const qDur = currentDiff.quickMs;
+        const t0 = performance.now();
+        // [v41] 저스트 패링 PERFECT 존: 방어/회피 버튼 수명 마지막 parryMs(240/210/180/150ms) 구간 · 수축 링이 테두리에 닿는 순간부터
+        const perfectMs = isDef ? Math.max(60, Math.min(qDur - 60, currentDiff.parryMs || 200)) : 0;
+        activeQuick = { kind, el: btn, ringEl: btn.querySelector('.quick-ring'), start: t0, dur: qDur, x, y,
+          perfectMs, perfectAt: isDef ? t0 + qDur - perfectMs : null,
+          perfectStartP: isDef ? Math.max(0.05, 1 - perfectMs / qDur) : 1, perfectZone: false };
+        if (isDef && activeQuick.ringEl && activeQuick.ringEl.style) activeQuick.ringEl.style.transform = 'scale(1.85)';
         bindTap(btn, () => { AudioFX.phoneTap(); resolveQuick(true); });
         say(isDef ? t('왼손! 캐릭터 쪽 회피 버튼 (0.8초)!') : t('오른손! 보스 쪽 공격 버튼 (0.8초)!'));
         updateHud();
@@ -3810,12 +3980,15 @@
 
       function resolveQuick(hit) {
         if (!activeQuick || phase === 'ENDED') return;
-        const { kind, x, y, isSkillStep } = activeQuick;
+        const aq = activeQuick;
+        const { kind, x, y, isSkillStep } = aq;
         if (isSkillStep) {
           activeQuick = null;
           finishSeqStep(hit, x, y);
           return;
         }
+        // [v41] 저스트 패링 판정: 방어/회피 퀵 버튼 수명의 PERFECT 존(수축 링이 테두리에 겹치는 구간)에 탭했을 때
+        const isPerfect = !!(hit && kind === 'DEF' && aq.perfectAt !== null && aq.perfectAt !== undefined && performance.now() >= aq.perfectAt);
         clearQte();
         const px = x / 100 * cw, py = y / 100 * ch;
 
@@ -3824,7 +3997,8 @@
             const dmg = 28 + Math.min(18, combo * 2);
             bossHp -= dmg;
             heroSp = Math.min(100, heroSp + 10);
-            bossSp = Math.min(100, bossSp + 22);
+            bossCharge = Math.min(100, bossCharge + 22);
+            bossSp = Math.max(0, bossSp - BOSS_STA_ATK_HIT);   // [v41] 일반 공격 성공 → 보스 기력 감소
             combo++; bestCombo = Math.max(bestCombo, combo);
             heroPose = 'atk'; bossPose = 'hit'; poseTimer = 0.44; triggerMotion('hero', 'atk_quick', 0.42, heroDef().hudColor); triggerMotion('boss', 'hit_light', 0.38, '#22d3ee'); doCamPunch(1.045, 7);
             AudioFX.slashHit(); shake(); flash('rgba(34,211,238,0.28)');
@@ -3832,29 +4006,45 @@
             sparks(px, py, '#22d3ee', 40); spawnSlash(px, py, '#22d3ee', -0.65, 240); spawnSlash(px, py, '#c084fc', 0.45, 190); spawnWave(px, py, '#22d3ee', 155, false); doFlash('#22d3ee', 0.24);
           } else {
             combo = 0; misses++;
-            bossSp = Math.min(100, bossSp + 24);
+            bossCharge = Math.min(100, bossCharge + 24);
             AudioFX.miss();
             sfx(t('놓침!'), '#fb7185', x, y);
           }
         } else {
           if (hit) {
-            heroSp = Math.min(100, heroSp + 9);
-            bossSp = Math.min(100, bossSp + 20);
+            const perfect = isPerfect;
+            heroSp = Math.min(100, heroSp + (perfect ? 18 : 9));        // [v41] PERFECT = 기력 2배(9→18)
+            bossCharge = Math.min(100, bossCharge + 20);
+            bossSp = Math.max(0, bossSp - (perfect ? BOSS_STA_PARRY : BOSS_STA_DEF_HIT));   // [v41] 보스 기력 감소(PERFECT -15 · 일반 -3)
+            if (perfect) heroHp = Math.min(stage.heroHp, heroHp + PARRY_HEAL);              // [v41] PERFECT 체력 소량 회복(+7, 최대 체력 상한)
             combo++; bestCombo = Math.max(bestCombo, combo);
             const isEvade = Math.random() < 0.5;
             heroPose = isEvade ? 'dodge' : 'atk'; bossPose = 'atk'; poseTimer = 0.48;
             if (isEvade) {
               AudioFX.evadeWhoosh();
               triggerMotion('hero', 'skill_dodge', 0.46, '#a855f7');
-              sfx(t('회피!'), '#c084fc', x, y);
+              if (!perfect) sfx(t('회피!'), '#c084fc', x, y);
             } else {
               AudioFX.parryClang();
               triggerMotion('hero', 'skill_block', 0.44, '#38bdf8');
-              sfx(t('막기!'), '#38bdf8', x, y);
+              if (!perfect) sfx(t('막기!'), '#38bdf8', x, y);
             }
             triggerMotion('boss', 'atk_quick', 0.44, '#fb923c');
-            doCamPunch(1.035, 6);
-            sparks(px, py, '#facc15', 34); spawnWave(px, py, '#38bdf8', 145, true); spawnWave(px, py, '#facc15', 100, true); doFlash('#a855f7', 0.22);
+            if (perfect) {
+              // ===== [v41] 저스트 패링 PERFECT: 140ms 슬로모션 + 금빛 발광 버스트 + 퍼펙트! 팝업 + 폰 이중 진동 =====
+              doCamPunch(1.07, 10, PARRY_HITSTOP);
+              AudioFX.perfectParry();
+              stageTremor('parry');
+              sfx(t('퍼펙트!'), '#fde047', x, y, 'perfect-pop');
+              sparks(px, py, '#fde047', 46); sparks(px, py, '#22d3ee', 20);
+              spawnWave(px, py, '#fde047', 190, true); spawnWave(px, py, '#22d3ee', 135, true);
+              doFlash('#fde047', 0.30);
+              safeVibrate([35, 25, 55]);
+            } else {
+              doCamPunch(1.035, 6);
+              sparks(px, py, '#facc15', 34); spawnWave(px, py, '#38bdf8', 145, true); spawnWave(px, py, '#facc15', 100, true); doFlash('#a855f7', 0.22);
+              safeVibrate([16]);   // [v41] 일반 막기/회피 가벼운 단발 진동
+            }
           } else {
             const bdm = Math.round(stage.bossDmg * currentDiff.bossDmgMul); heroHp -= bdm;
             combo = 0; misses++;
@@ -3862,13 +4052,16 @@
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.45)');
             sfx(t('피격! -{dmg}', { dmg: bdm }), '#f43f5e', x, y);
             sparks(px, py, '#f43f5e', 34); spawnSlash(px, py, '#f43f5e', 0.7, 220); spawnWave(px, py, '#f43f5e', 140, false); doFlash('#f43f5e', 0.26);
+            safeVibrate([60, 20, 40]);   // [v41] 보스에게 맞으면 묵직한 진동
           }
         }
 
         updateHud();
         if (checkEnd()) return;
         phase = 'WAIT';
-        schedule(nextTurn, 620);
+        if (bossSp <= 0) groggyQueued = true;          // [v41] 보스 기력 0 → 그로기 폭딜 타임 예약
+        if (groggyQueued) tryStartGroggy();
+        schedule(nextTurn, isPerfect ? 620 + PARRY_EXTRA_TURN_MS : 620);   // [v41] PERFECT 는 140ms 슬로모션만큼 다음 턴 여유
       }
 
       // [2][3] 스킬: 1.4초 대형 컷씬 -> 고정 위치 0.5초씩 기억 플래시 -> 숨긴 뒤 순서대로 터치!  [v31] 3초 → 1.4초
@@ -4051,7 +4244,7 @@
               bossImpactDone = true;
               bossHp -= skill.dmg;
               if (skill.heal) { heroHp = Math.min(stage.heroHp, heroHp + skill.heal); }
-              if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - skill.drainBossSp); }
+              if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - skill.drainBossSp); }   // [v41] 보스 기력(스태미나) -45
               combo += skill.count; bestCombo = Math.max(bestCombo, combo);
               // [웹툰 컷인] 공격은 영상에서 끝났다 — 성진우는 여운 자세로 자연스럽게 idle 복귀 (hero-atk·skill_atk 중복 공격 모션 제거)
               heroPose = 'idle'; heroMot.type = 'idle';
@@ -4068,6 +4261,8 @@
               doFlash(skill.color, 0.44);
               updateHud();
               if (checkEnd()) return;
+              if (bossSp <= 0) groggyQueued = true;        // [v41] 기력 흡수 스킬로 보스 기력 0 → 그로기
+              if (groggyQueued) tryStartGroggy();
               schedule(nextTurn, 720);
             };
             const heroVideoDone = () => { if (bossImpactDone || phase === 'ENDED') return; applyBossImpact(); };
@@ -4146,6 +4341,7 @@
           // ★ 보스 스킬 영상에서 공격이 끝났다 — 중복 공격 모션(boss atk/skill_atk) 없이 bossPose = 'idle' 여운 자세, 성진우 피격만!
           heroPose = 'hit'; bossPose = 'idle'; poseTimer = 0.70; triggerMotion('hero', 'hit_heavy', 0.60, '#f43f5e'); doCamPunch(1.08, 15, 0.058);
           AudioFX.heavyHit(); stageTremor('hit'); flash('rgba(244,63,94,0.55)');   // [v38] 스킬 피격 웅장 피격음 + 가장 묵직한 화면 울림
+          safeVibrate([60, 20, 40]);   // [v41] 보스 스킬 피격 → 묵직한 진동
           sfx(t('스킬 피격! -{dmg}', { dmg: skill.dmg }), '#f43f5e', 28, 38);
           sparks(cw * 0.26, ch * 0.5, '#f43f5e', 54); spawnSlash(cw*0.26, ch*0.5, '#f43f5e', 0.65, 280); spawnWave(cw*0.26, ch*0.5, '#f43f5e', 200, false); doFlash('#f43f5e', 0.38);
           updateHud();
@@ -4157,11 +4353,125 @@
         if (!started) bossHitVideoDone();
       }
 
+      // ============================================================
+      // [v41] 그로기 폭딜 타임 (보스 기력 0 → 3.0초 연타 러시)
+      //   · 보스 기력(bossSp): 100 에서 시작 → 일반 공격 -6 · 일반 막기/회피 -3 · 저스트 패링 -15 · 기력 흡수 스킬 -45
+      //   · 0 이하 → 안전한 시점(컷씬·영상·결과 화면 아님)에 진입 → 3.0초 뒤 기력 100% 회복 후 일반 전투 재개
+      //   · 일시정지 중에는 groggy.start 를 delta 만큼 밀어 남은 시간이 함께 멈췄다 이어진다
+      //   · 전투화면 어디든 pointerdown 연타 (일시정지·음소거 등 UI 버튼 제외) → RUSH xN · 데미지 · 진동 · 상승 피치 틱
+      // ============================================================
+      function groggyEls() {
+        return {
+          layer: document.getElementById('groggyLayer'),
+          banner: document.getElementById('groggyBanner'),
+          fill: document.getElementById('groggyFill'),
+          combo: document.getElementById('groggyCombo'),
+          timer: document.getElementById('groggyTimer')
+        };
+      }
+      function hideGroggyUI() {
+        const el = groggyEls();
+        if (el.layer) el.layer.classList.add('hidden');
+        if (stagePanel) stagePanel.classList.remove('groggy');
+      }
+      function clearGroggy() {
+        groggy = null; groggyQueued = false;
+        hideGroggyUI();
+      }
+      function groggyCanStart() {
+        if (groggy) return false;
+        if (phase === 'ENDED' || paused) return false;
+        if (actionVideoPlaying) return false;
+        if (activeSeq) return false;
+        if (stageLoadActive) return false;
+        if (startOverlay && !startOverlay.classList.contains('hidden')) return false;
+        if (resultOverlay && !resultOverlay.classList.contains('hidden')) return false;
+        if (bossHp <= 0) return false;
+        return true;
+      }
+      function tryStartGroggy() {
+        if (!groggyQueued) return false;
+        if (!groggyCanStart()) return false;
+        startGroggy();
+        return true;
+      }
+      function startGroggy() {
+        const el = groggyEls();
+        groggyQueued = false;
+        clearQte();                                   // 남은 퀵·기억 버튼 정리 (다음 공격/QTE 타이머는 nextTurn 이 대기)
+        phase = 'WAIT';
+        groggy = { start: performance.now(), dur: GROGGY_MS, hits: 0, dmg: 0, lastVib: -1e9, lastSec: -1, lastScale: '',
+          fillEl: el.fill, comboEl: el.combo, timerEl: el.timer };
+        if (el.banner) el.banner.textContent = t('그로기! 연타!');
+        if (el.combo) el.combo.textContent = 'RUSH x0';
+        if (el.timer) el.timer.textContent = (GROGGY_MS / 1000).toFixed(1) + 's';
+        if (el.fill && el.fill.style) el.fill.style.transform = 'scaleX(1)';
+        if (el.layer) el.layer.classList.remove('hidden');
+        if (stagePanel) stagePanel.classList.add('groggy');
+        AudioFX.groggyStart();
+        safeVibrate([40, 30, 60]);
+        updateHud();
+      }
+      function endGroggy() {
+        if (!groggy) return;
+        groggy = null; groggyQueued = false;
+        hideGroggyUI();
+        bossSp = 100;                 // 보스 기력 100% 회복
+        updateHud();
+        if (phase === 'ENDED') return;
+        phase = 'WAIT';
+        schedule(nextTurn, GROGGY_AFTER_MS);
+      }
+      function onGroggyPointerDown(e) {
+        if (!groggy || paused) return;
+        const tgt = e && e.target;
+        if (tgt && typeof tgt.closest === 'function' && tgt.closest('button')) return;   // 일시정지·재개 등 UI 버튼 제외
+        registerGroggyTap();
+      }
+      function registerGroggyTap() {
+        if (!groggy || paused || phase === 'ENDED') return;
+        const idx = groggy.hits;
+        groggy.hits++;
+        // 균형 데미지: 최대 체력 비례 고정치 + 연타 콤보 보너스 → 12~18회 연타 시 약 10~16% (즉사 불가)
+        const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
+        const dmg = Math.max(1, Math.round(maxBhp * (0.0070 + 0.00025 * idx)));
+        groggy.dmg += dmg;
+        bossHp -= dmg;
+        heroSp = Math.min(100, heroSp + 1);          // 연타당 기력 소량(+1) 보충
+        combo++; bestCombo = Math.max(bestCombo, combo);
+        const gx = cw * (0.58 + Math.random() * 0.22), gy = ch * (0.32 + Math.random() * 0.32);
+        sparks(gx, gy, '#facc15', 12); sparks(gx, gy, '#fff7cc', 6);
+        spawnWave(gx, gy, '#facc15', 95, false);
+        stageTremor('groggyTick');
+        AudioFX.groggyTick(groggy.hits);
+        const nowMs = performance.now();
+        if (nowMs - groggy.lastVib >= GROGGY_VIB_MIN_GAP_MS) { groggy.lastVib = nowMs; safeVibrate(10); }
+        const rushTxt = 'RUSH x' + groggy.hits;
+        if (groggy.comboEl && groggy.comboEl.textContent !== rushTxt) groggy.comboEl.textContent = rushTxt;
+        updateHud();
+        if (bossHp <= 0) { clearGroggy(); checkEnd(); return; }   // 연타 도중 보스 HP 0 → 즉시 종료 + 기존 승리 흐름
+      }
+      function tickGroggy() {
+        if (!groggy || paused) return;
+        const elapsed = performance.now() - groggy.start;
+        const remain = Math.max(0, groggy.dur - elapsed);
+        const scStr = (remain / groggy.dur).toFixed(4);
+        if (groggy.fillEl && groggy.lastScale !== scStr) {
+          groggy.lastScale = scStr;
+          groggy.fillEl.style.transform = `scaleX(${scStr})`;
+        }
+        const sec = Math.ceil(remain / 100) / 10;
+        if (groggy.timerEl && sec !== groggy.lastSec) { groggy.lastSec = sec; groggy.timerEl.textContent = sec.toFixed(1) + 's'; }
+        if (elapsed >= groggy.dur) endGroggy();
+      }
+
       function nextTurn() {
         if (phase === 'ENDED') return;
         if (actionVideoPlaying) return;   // ★ 스킬 영상 재생 중에는 다음 턴을 열지 않는다 (결과 처리에서 영상 종료 후 예약)
-        if (bossSp >= 100) {
-          bossSp = 0;
+        // [v41] 그로기 중·예약 시 다음 공격/QTE 를 안전하게 대기 (그로기 종료 시 endGroggy 가 다시 예약)
+        if (groggy || groggyQueued) { if (!groggy && groggyQueued) tryStartGroggy(); return; }
+        if (bossCharge >= 100) {
+          bossCharge = 0;
           const sk = stage.skills[Math.floor(Math.random() * stage.skills.length)];
           startSeq('BOSS', sk);
           return;
@@ -4350,7 +4660,8 @@
         preloadImgKeys(stageImgKeys(stage));
         preloadImgKeys(heroImgKeys(heroDef().prefix));
         heroHp = stage.heroHp; bossHp = Math.round(stage.hp * currentDiff.bossHpMul);
-        heroSp = 0; bossSp = 0; skillAnnounced = false;
+        heroSp = 0; bossSp = 100; bossCharge = 0; skillAnnounced = false;   // [v41] 보스 기력(스태미나) 100 에서 시작
+        clearGroggy();   // [v41] 이전 스테이지 그로기 배너·상태 정리
         combo = 0; bestCombo = 0; misses = 0; turnIndex = 0;
         heroPose = 'idle'; bossPose = 'idle';
         phase = 'IDLE';
@@ -4376,6 +4687,7 @@
           if (paused || heroSp < sk.cost) return;
           if (!(phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT')) return;
           if (actionVideoPlaying) return;   // ★ [버튼 먼저 → 영상 나중] 스킬 영상 재생 중에는 스킬 버튼 입력 차단 (턴 타이머 중복 방지)
+          if (groggy || groggyQueued) return;   // [v41] 그로기 폭딜 타임 중에는 스킬 발동 차단 (연타에 집중)
           AudioFX.ensure();
           heroSp -= sk.cost;
           startSeq('HERO', sk);
@@ -4403,7 +4715,9 @@
           paused = false;
           const delta = performance.now() - pauseAt;
           if (activeQuick && activeQuick.start) activeQuick.start += delta;
+          if (activeQuick && activeQuick.perfectAt !== null && activeQuick.perfectAt !== undefined) activeQuick.perfectAt += delta;   // [v41] PERFECT 존 타이밍도 함께 이동
           if (activeSeq && activeSeq.inputStart) activeSeq.inputStart += delta;
+          if (groggy) groggy.start += delta;   // [v41] 그로기 남은 시간도 멈췄다 이어짐
           pauseOverlay.classList.add('hidden');
           pauseBtn.textContent = '⏸️';
           resumeTimers();
@@ -4445,6 +4759,7 @@
         cancelStageLoad(); cleanupStagePreloadVideos();   // [보스 로딩 오버레이] 로딩·프리로드 비디오 정리
         phase = 'IDLE';
         lastResult = null;
+        clearGroggy();   // [v41] 홈 복귀 시 그로기 정리
         resetGuardSync();
         pickRandomMenuBg();
         resultOverlay.classList.add('hidden');
@@ -4454,6 +4769,7 @@
         try { bgmEl.pause(); bgmEl.currentTime = 0; } catch (_) {}
       }
 
+      stagePanel.addEventListener('pointerdown', onGroggyPointerDown);   // [v41] 그로기 중 전투화면 어디든 연타
       bindTap(pauseBtn, () => { AudioFX.phoneTap(); setPaused(!paused); });
       bindTap(document.getElementById('resumeBtn'), () => { AudioFX.phoneTap(); setPaused(false); });
       bindTap(document.getElementById('pauseHomeBtn'), () => { AudioFX.phoneTap(); goHome(); });
@@ -4469,6 +4785,7 @@
       bindTap(document.getElementById('menuBtn'), () => {
         clearTimers(); clearQte(); stopActionVideo(); phase = 'IDLE';
         lastResult = null;
+        clearGroggy();   // [v41] 결과 화면 → 초기화면 시 그로기 정리
         resetGuardSync();
         resultOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); resumeStartBg(); resize();
