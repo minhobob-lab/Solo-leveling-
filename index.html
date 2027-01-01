@@ -923,9 +923,9 @@
     #groggyBanner {
       font-size: clamp(26px, 7.4vw, 52px); line-height: 1.05; font-weight: 900; letter-spacing: 0.04em;
       color: #fef08a;
-      text-shadow: 0 0 16px rgba(250,204,21,0.95), 0 0 34px rgba(245,158,11,0.8), 0 2px 0 rgba(69,26,3,0.9);
+      /* [v52] 무거운 3겹 text-shadow → 2겹(황금 광택 유지) · 상시 will-change 제거(합성 레이어 상주 방지) */
+      text-shadow: 0 0 14px rgba(250,204,21,0.92), 0 2px 0 rgba(69,26,3,0.9);
       animation: groggyPop 260ms cubic-bezier(.16,1,.3,1) both, groggyGlow 360ms ease-in-out 260ms infinite alternate;
-      will-change: transform, opacity;
     }
     @keyframes groggyPop { from { transform: scale(1.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     @keyframes groggyGlow { from { transform: scale(1); opacity: 0.92; } to { transform: scale(1.045); opacity: 1; } }
@@ -949,14 +949,8 @@
       border-color: #facc15;
       box-shadow: inset 0 0 0 2px rgba(250,204,21,0.9), inset 0 0 42px rgba(250,204,21,0.28);
     }
-    #stagePanel.groggy #battleCanvas { animation: groggyBossShake 150ms linear infinite; }
-    @keyframes groggyBossShake {
-      0% { transform: translate3d(0, 0, 0); }
-      25% { transform: translate3d(1.6px, -1px, 0); }
-      50% { transform: translate3d(-1.6px, 1px, 0); }
-      75% { transform: translate3d(1px, 1px, 0); }
-      100% { transform: translate3d(0, 0, 0); }
-    }
+    /* [v52] 이중 흔들림 제거: #battleCanvas 상시 CSS 셰이크(groggyBossShake) 삭제
+       → 그로기 떨림은 stageTremor('groggyTick') 스로틀(80ms) 단일 rAF 만 사용 (합성 레이어 충돌 0) */
     html[lang="en"] #groggyBanner { font-size: clamp(22px, 6.4vw, 46px); letter-spacing: 0.02em; }
     
     /* ===== [v42] 성장형 RPG — 영웅별 레벨/EXP · 스탯 4종+설명 팝업 · 그림자 추출/장착 ===== */
@@ -1906,6 +1900,9 @@
       // ============================================================
       const AudioFX = (() => {
         let ctx = null, noiseBuf = null, master = null, muted = false;
+        // [v52] 그로기 연타 틱 스로틀 — 65ms 이내 중복 호출은 WebAudio 노드 생성 없이 무시 (데미지·콤보는 100% 유지)
+        const GROGGY_TICK_MIN_GAP_MS = 65;
+        let lastGroggyTickAt = -1e9;
 
         function ensure() {
           if (muted) return null;
@@ -2338,6 +2335,10 @@
           },
           groggyTick(n) {
             // [v41] 그로기 연타 타격 틱 — 연타할수록 상승 피치 (음소거 존중)
+            // [v52] 초당 15~20연타 시 탭당 5노드(osc·gain·noise src·filter·gain) 폭주 → 65ms 최소 간격 스로틀
+            const nowMs = performance.now();
+            if (nowMs - lastGroggyTickAt < GROGGY_TICK_MIN_GAP_MS) return;
+            lastGroggyTickAt = nowMs;
             const c = ensure();
             if (!c) return;
             try {
@@ -3235,7 +3236,9 @@
       const PARRY_HEAL = 7;                // 저스트 패링 PERFECT 체력 회복
       const PARRY_HITSTOP = 0.14;          // 저스트 패링 슬로모션(히트스톱) 140ms
       const PARRY_EXTRA_TURN_MS = 140;     // 저스트 패링 후 다음 턴 여유(+140ms)
-      const GROGGY_VIB_MIN_GAP_MS = 45;    // 그로기 연타 진동 최소 간격
+      const GROGGY_VIB_MIN_GAP_MS = 100;   // [v52] 45→100ms: 초당 최대 10회로 제한 (안드로이드 진동 큐 밀림 방지)
+      const GROGGY_TREMOR_MIN_GAP_MS = 80; // [v52] 그로기 떨림 rAF 재시작 최소 간격 (매 탭 cancel/will-change 토글 방지)
+      const GROGGY_WAVE_MIN_GAP_MS = 80;   // [v52] 그로기 충격파 spawnWave 최소 간격
       let combo = 0, bestCombo = 0, misses = 0;
       let phase = 'IDLE'; // IDLE, QUICK_ATK, QUICK_DEF, SEQ_PREVIEW, SEQ_INPUT, WAIT, ENDED
       let heroPose = 'idle', bossPose = 'idle', poseTimer = 0;
@@ -3639,6 +3642,7 @@
         groggyTick: { dur: 120, amp: 2.4, freq: 24, ampY: 0.4 } // [v41] 그로기 연타 — 미세 떨림
       };
       let stageTremorRaf = 0;
+      let stageTremorLastGroggyAt = -1e9;   // [v52] 그로기 연타 떨림 마지막 시작 시각 (80ms 스로틀)
       function stopStageTremor() {
         if (stageTremorRaf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(stageTremorRaf); }
         stageTremorRaf = 0;
@@ -3649,6 +3653,12 @@
       const V49_BAEK_HEAVY_KINDS = { hero: true, ult: true, quick: true };
       let stageTremorLast = null;   // 마지막 울림 실측값 (검증·디버그용)
       function stageTremor(kind) {
+        // [v52] 그로기 연타 미세 떨림은 80ms 이상 간격으로만 재시작 (연타 시 cancel+새 rAF 반복 방지)
+        if (kind === 'groggyTick') {
+          const nowG = performance.now();
+          if (nowG - stageTremorLastGroggyAt < GROGGY_TREMOR_MIN_GAP_MS) return;
+          stageTremorLastGroggyAt = nowG;
+        }
         const baseP = STAGE_TREMOR_PRESETS[kind] || STAGE_TREMOR_PRESETS.hero;
         const heavy = (currentHero === 'baek' && !!V49_BAEK_HEAVY_KINDS[kind]);
         const P = heavy
@@ -3661,11 +3671,12 @@
         stageTremorRaf = 0;
         const t0 = performance.now();
         const ph = Math.random() * 0.6;
-        el.style.willChange = 'transform';
+        if (el.style.willChange !== 'transform') el.style.willChange = 'transform';   // [v52] 이미 켜져 있으면 재대입 없음
         const step = (now) => {
           const ms = now - t0;
           const p = ms / P.dur;
-          if (p >= 1) { stageTremorRaf = 0; el.style.transform = ''; el.style.willChange = ''; return; }
+          // [v52] 그로기 중에는 will-change 를 endGroggy/clearGroggy(stopStageTremor)까지 유지 → 연타 중 토글 0
+          if (p >= 1) { stageTremorRaf = 0; el.style.transform = ''; if (!el.classList.contains('groggy')) el.style.willChange = ''; return; }
           const env = Math.pow(1 - p, 1.6);                          // 감쇠 포락선
           const w = 6.2832 * P.freq * (1 - 0.3 * p) * (ms / 1000);   // 주파수도 점점 낮아지며 잦아듦
           const x = P.amp * env * Math.cos(w);
@@ -5414,8 +5425,11 @@
         if (stagePanel) stagePanel.classList.remove('groggy');
       }
       function clearGroggy() {
+        const wasActive = !!groggy;   // [v52] 실제 그로기 활성 중일 때만 진동 큐 취소 (일반 화면 전환·홈 복귀에서는 호출 안 함)
         groggy = null; groggyQueued = false;
         hideGroggyUI();
+        stopStageTremor();            // [v52] 잔여 그로기 떨림 rAF · transform · will-change 즉시 정리
+        if (wasActive) safeVibrate(0);
       }
       function groggyCanStart() {
         if (groggy) return false;
@@ -5439,22 +5453,51 @@
         groggyQueued = false;
         clearQte();                                   // 남은 퀵·기억 버튼 정리 (다음 공격/QTE 타이머는 nextTurn 이 대기)
         phase = 'WAIT';
+        // [v52] 그로기 중 매 탭 updateHud() 폭주 제거 — 최대 체력·HUD 요소 참조를 시작 시 1회 캐시
+        const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
         groggy = { start: performance.now(), dur: GROGGY_MS, hits: 0, dmg: 0, lastVib: -1e9, lastSec: -1, lastScale: '',
-          fillEl: el.fill, comboEl: el.combo, timerEl: el.timer };
+          fillEl: el.fill, comboEl: el.combo, timerEl: el.timer,
+          maxBhp: maxBhp, maxSp: getHeroMaxSp(currentHero), hudDirty: false, lastWaveAt: -1e9,
+          bossHpTextEl: document.getElementById('bossHpText'), bossHpBarEl: document.getElementById('bossHpBar'),
+          heroSpTextEl: document.getElementById('heroSpText'), heroSpBarEl: document.getElementById('heroSpBar'),
+          comboTextEl: document.getElementById('comboText') };
         if (el.banner) el.banner.textContent = t('그로기! 연타!');
         if (el.combo) el.combo.textContent = 'RUSH x0';
         if (el.timer) el.timer.textContent = (GROGGY_MS / 1000).toFixed(1) + 's';
         if (el.fill && el.fill.style) el.fill.style.transform = 'scaleX(1)';
         if (el.layer) el.layer.classList.remove('hidden');
-        if (stagePanel) stagePanel.classList.add('groggy');
+        if (stagePanel) {
+          stagePanel.classList.add('groggy');
+          if (stagePanel.style.willChange !== 'transform') stagePanel.style.willChange = 'transform';   // [v52] 그로기 동안 1회만 켜고 종료 시 stopStageTremor 로 끔
+        }
+        stageTremorLastGroggyAt = -1e9;               // [v52] 첫 탭은 즉시 떨림
         AudioFX.groggyStart();
         safeVibrate([40, 30, 60]);
         updateHud();
+      }
+      // [v52] 그로기 연타 중 경량 HUD 반영 — render() 프레임당 최대 1회, 실제로 바뀐 요소만 DOM 쓰기
+      function flushGroggyHud() {
+        if (!groggy || !groggy.hudDirty) return;
+        groggy.hudDirty = false;
+        const maxBhp = groggy.maxBhp;
+        const bhTxt = `${Math.max(0, Math.round(bossHp))} / ${maxBhp}`;
+        if (groggy.bossHpTextEl && groggy.bossHpTextEl.textContent !== bhTxt) groggy.bossHpTextEl.textContent = bhTxt;
+        const bhW = `${Math.max(0, bossHp/maxBhp*100)}%`;
+        if (groggy.bossHpBarEl && groggy.bossHpBarEl.style.width !== bhW) groggy.bossHpBarEl.style.width = bhW;
+        const maxSp = groggy.maxSp;
+        const spW = `${Math.max(0, Math.min(100, (heroSp / maxSp) * 100))}%`;
+        if (groggy.heroSpBarEl && groggy.heroSpBarEl.style.width !== spW) groggy.heroSpBarEl.style.width = spW;
+        const spTxt = maxSp > 100 ? `${Math.round(heroSp)}/${maxSp}` : `${Math.round(heroSp)}`;
+        if (groggy.heroSpTextEl && groggy.heroSpTextEl.textContent !== spTxt) groggy.heroSpTextEl.textContent = spTxt;
+        const cTxt = String(combo);
+        if (groggy.comboTextEl && String(groggy.comboTextEl.textContent) !== cTxt) groggy.comboTextEl.textContent = cTxt;
       }
       function endGroggy() {
         if (!groggy) return;
         groggy = null; groggyQueued = false;
         hideGroggyUI();
+        stopStageTremor();            // [v52] 그로기 떨림 rAF·transform·will-change 즉시 정리
+        safeVibrate(0);               // [v52] 밀린 진동 큐 즉시 취소
         bossSp = 100;                 // 보스 기력 100% 회복
         updateHud();
         if (phase === 'ENDED') return;
@@ -5472,27 +5515,31 @@
         const idx = groggy.hits;
         groggy.hits++;
         // [v46] 그로기 폭딜 대폭 하향: 15타 기준 약 3.3% (v46: 기존의 25%로 하향) — 최대 체력 비례 고정치 + 연타 콤보 보너스 (즉사 불가)
-        const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
-        const dmg = rpgGroggyDamage(Math.max(1, Math.round(maxBhp * (0.00175 + 0.0000625 * idx))));   // [v46] 그로기 폭딜 25%(×0.25) 하향 · [v42] 근력·베르 반영
+        // [v52] maxBhp 는 startGroggy() 에서 groggy.maxBhp 로 캐시 (매 탭 재계산 제거 · 공식·수치 100% 동일)
+        const dmg = rpgGroggyDamage(Math.max(1, Math.round(groggy.maxBhp * (0.00175 + 0.0000625 * idx))));   // [v46] 그로기 폭딜 25%(×0.25) 하향 · [v42] 근력·베르 반영
         groggy.dmg += dmg;
         bossHp -= dmg;
         rpgBossHitThisStage = true;
         heroSp = rpgGainSp(1);          // 연타당 기력 소량(+1) 보충 · [v42] 지능·카르갈간 반영
         combo++; bestCombo = Math.max(bestCombo, combo);
-        const gx = cw * (0.58 + Math.random() * 0.22), gy = ch * (0.32 + Math.random() * 0.32);
-        sparks(gx, gy, '#facc15', 12); sparks(gx, gy, '#fff7cc', 6);
-        spawnWave(gx, gy, '#facc15', 95, false);
-        stageTremor('groggyTick');
-        AudioFX.groggyTick(groggy.hits);
         const nowMs = performance.now();
+        const gx = cw * (0.58 + Math.random() * 0.22), gy = ch * (0.32 + Math.random() * 0.32);
+        // [v52] 연타 파티클 18→10개 · 충격파는 80ms 스로틀 (시각 쾌감 유지 · GC/캔버스 부하 감소)
+        sparks(gx, gy, '#facc15', 7); sparks(gx, gy, '#fff7cc', 3);
+        if (nowMs - groggy.lastWaveAt >= GROGGY_WAVE_MIN_GAP_MS) { groggy.lastWaveAt = nowMs; spawnWave(gx, gy, '#facc15', 95, false); }
+        stageTremor('groggyTick');      // [v52] 내부 80ms 스로틀 · 단일 rAF (CSS groggyBossShake 제거로 이중 흔들림 0)
+        AudioFX.groggyTick(groggy.hits);   // [v52] 내부 65ms 스로틀
         if (nowMs - groggy.lastVib >= GROGGY_VIB_MIN_GAP_MS) { groggy.lastVib = nowMs; safeVibrate(10); }
         const rushTxt = 'RUSH x' + groggy.hits;
         if (groggy.comboEl && groggy.comboEl.textContent !== rushTxt) groggy.comboEl.textContent = rushTxt;
-        updateHud();
-        if (bossHp <= 0) { clearGroggy(); checkEnd(); return; }   // 연타 도중 보스 HP 0 → 즉시 종료 + 기존 승리 흐름
+        // [v52] 매 탭 updateHud() 전체 호출 제거 → dirty flag 만 세우고 tickGroggy(프레임당 1회)에서 경량 flush
+        groggy.hudDirty = true;
+        // 연타 중 보스 HP 0 → 즉시 종료: clearGroggy(진동 취소·떨림 정리) → checkEnd 내부 updateHud() 1회로 전체 동기화
+        if (bossHp <= 0) { clearGroggy(); checkEnd(); return; }
       }
       function tickGroggy() {
         if (!groggy || paused) return;
+        flushGroggyHud();               // [v52] 연타로 쌓인 HUD dirty 를 프레임당 1회만 실제 변경분만 반영
         const elapsed = performance.now() - groggy.start;
         const remain = Math.max(0, groggy.dur - elapsed);
         const scStr = (remain / groggy.dur).toFixed(4);
