@@ -1292,9 +1292,6 @@
        · GPU transform / box-shadow / opacity(background-color)만 사용 — 비싼 합성 효과 0 */
     .kb-key { display: none; }
     .kb-mini-hint, .kb-groggy-hint, .kb-keys-btn, .kb-keys-modal, .kb-pause-card { display: none; }
-    @media not all and (hover: hover) and (pointer: fine) {
-      .kb-keys-modal { display: none !important; }
-    }
 
     @media (hover: hover) and (pointer: fine) {
       /* --- 공통 키캡 뱃지 --- */
@@ -1389,7 +1386,7 @@
       }
 
       /* --- 7) ⌨ 단축키 안내 팝업 모달 (초기화면 버튼으로 열기 · Esc/P/✕/바깥 탭으로 닫기) --- */
-      #pcKeysModal { display: flex !important; z-index: 60; background: rgba(2, 6, 14, 0.86); padding: 12px; }
+      #pcKeysModal { display: flex; z-index: 60; background: rgba(2, 6, 14, 0.86); padding: 12px; }
       #pcKeysModal.hidden { display: none !important; }
       .kb-keys-box {
         width: min(94%, 430px); max-height: 92%; overflow: auto; display: flex; flex-direction: column; gap: 8px;
@@ -2732,11 +2729,12 @@
 
       // 난이도 4단계 설정
       const DIFFS = {
-        // [v41] parryMs = 저스트 패링 PERFECT 존(실시간 ms). 쉬움 240 · 보통 210 · 어려움 180 · 군주 150 (난이도 공정 조정)
-        easy:    { label: '쉬움',    quickMs: 1100, previewMs: 440, bossHpMul: 0.85, bossDmgMul: 0.78, parryMs: 240 },
-        normal:  { label: '보통',    quickMs: 800,  previewMs: 340, bossHpMul: 1.0,  bossDmgMul: 1.0,  parryMs: 210 },
-        hard:    { label: '어려움',  quickMs: 650,  previewMs: 270, bossHpMul: 1.25, bossDmgMul: 1.22, parryMs: 180 },
-        monarch: { label: '군주(헬)', quickMs: 520,  previewMs: 210, bossHpMul: 1.5,  bossDmgMul: 1.45, parryMs: 150 }
+        // [v45] 묵직한 리밸런스 — 레벨업 시스템 이후 전 난이도 상향: 타이밍 타이트 + 보스 체력/공격력 배율 ↑
+        // [v41] parryMs = 저스트 패링 PERFECT 존(실시간 ms). 쉬움 220 · 보통 190 · 어려움 160 · 군주 130
+        easy:    { label: '쉬움',    quickMs: 1020, previewMs: 410, bossHpMul: 1.0,  bossDmgMul: 0.9,  parryMs: 220 },
+        normal:  { label: '보통',    quickMs: 740,  previewMs: 310, bossHpMul: 1.35, bossDmgMul: 1.2,  parryMs: 190 },
+        hard:    { label: '어려움',  quickMs: 600,  previewMs: 250, bossHpMul: 1.85, bossDmgMul: 1.55, parryMs: 160 },
+        monarch: { label: '군주(헬)', quickMs: 480,  previewMs: 190, bossHpMul: 2.6,  bossDmgMul: 2.05, parryMs: 130 }
       };
       let currentDiffKey = 'normal';
       let currentDiff = DIFFS.normal;
@@ -5233,9 +5231,9 @@
         if (!groggy || paused || phase === 'ENDED') return;
         const idx = groggy.hits;
         groggy.hits++;
-        // 균형 데미지: 최대 체력 비례 고정치 + 연타 콤보 보너스 → 12~18회 연타 시 약 10~16% (즉사 불가)
+        // [v46] 그로기 폭딜 대폭 하향: 15타 기준 약 3.3% (v46: 기존의 25%로 하향) — 최대 체력 비례 고정치 + 연타 콤보 보너스 (즉사 불가)
         const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
-        const dmg = rpgGroggyDamage(Math.max(1, Math.round(maxBhp * (0.0070 + 0.00025 * idx))));   // [v42] 근력·베르 반영
+        const dmg = rpgGroggyDamage(Math.max(1, Math.round(maxBhp * (0.00175 + 0.0000625 * idx))));   // [v46] 그로기 폭딜 25%(×0.25) 하향 · [v42] 근력·베르 반영
         groggy.dmg += dmg;
         bossHp -= dmg;
         rpgBossHitThisStage = true;
@@ -5771,7 +5769,8 @@
       const RPG_KEY = 'sl_boss_rush_rpg_v1';
       const RPG_MAX_LEVEL = 50;
       const RPG_POINTS_PER_LEVEL = 2;     // 레벨 +1 당 스탯 포인트 +2 (묵직한 노가다 템포)
-      const RPG_DIFF_EXP = { easy: 1.0, normal: 1.25, hard: 1.6, monarch: 2.1 };
+      // [v45] 난이도별 EXP 배수 소폭 상향 (기존 1.0 / 1.25 / 1.6 / 2.1 → 1.0 / 1.35 / 1.75 / 2.4) — reqExp 곡선·스탯 상승폭·그림자 패시브는 그대로
+      const RPG_DIFF_EXP = { easy: 1.0, normal: 1.35, hard: 1.75, monarch: 2.4 };
       const RPG_RANKS = [
         { key: 'E',       min: 1,  max: 2,  ko: 'E급',        en: 'E-Rank' },
         { key: 'D',       min: 3,  max: 5,  ko: 'D급',        en: 'D-Rank' },
@@ -6869,7 +6868,7 @@
         const root = document.getElementById('gameRoot');
         if (!root) return;
         const h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
-        root.style.height = Math.round(h) + 'px';
+        if (h > 0) root.style.height = Math.round(h) + 'px';
       }
       function syncAllLayout() {
         syncViewportHeight();
