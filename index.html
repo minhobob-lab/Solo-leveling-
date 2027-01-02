@@ -66,6 +66,20 @@
     .bar-fill { height: 100%; transition: width 0.14s ease; }
     .hp-hero { background: linear-gradient(90deg, #2563eb, #22d3ee, #bae6fd); }
     .hp-boss { background: linear-gradient(90deg, #991b1b, #f43f5e, #fb923c); }
+    /* [v55] 치명타 체력바 빨간 잔상 + 플래시 — box-shadow 만 사용 (drop-shadow 금지) */
+    .boss-hp-track { position: relative; }
+    #bossHpCritTrail {
+      position: absolute; left: 0; top: 0; height: 100%; width: 0%;
+      border-radius: 999px; pointer-events: none; opacity: 0; z-index: 1;
+      background: linear-gradient(90deg, #ef4444, #ff1744 55%, #ff5252);
+      box-shadow: 0 0 6px rgba(255,23,68,0.95), 0 0 12px rgba(239,68,68,0.8), inset 0 0 3px rgba(255,255,255,0.45);
+    }
+    #bossHpCritTrail.show { opacity: 1; }
+    #bossHpBar { position: relative; z-index: 2; }
+    .boss-hp-track.crit-hit {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 1px rgba(239,68,68,0.95), 0 0 9px rgba(255,23,68,0.9), inset 0 0 5px rgba(255,23,68,0.65);
+    }
     .sp-hero { background: linear-gradient(90deg, #4f46e5, #a855f7, #e879f9); }
     .sp-boss { background: linear-gradient(90deg, #b91c1c, #f97316, #fde047); }
     .sp-row { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #cbd5e1; margin-top: 1px; }
@@ -140,9 +154,9 @@
       display: flex; align-items: center;
     }
     #cutinBanner {
-      width: 100%; padding: 10px 20px; text-align: center;
-      font-size: clamp(18px, 4.8vw, 30px); font-weight: 900; letter-spacing: 0.04em;
-      white-space: nowrap; color: #fff;
+      width: 100%; padding: 7px 12px; text-align: center;
+      font-size: clamp(12px, 3.5vw, 30px); font-weight: 900; letter-spacing: 0.01em;   /* [v56] 390px 에서 끝 글자 잘림 없이 한 줄에 들어오도록 최소 조정 (가로 컴팩트 미디어 규칙은 그대로 우선) */
+      white-space: normal; line-height: 1.18; color: #fff;
       background: linear-gradient(90deg, transparent 0%, rgba(168,85,247,0.88) 25%, rgba(168,85,247,0.92) 75%, transparent 100%);
       border-top: 2px solid rgba(233,213,255,0.9);
       border-bottom: 2px solid rgba(233,213,255,0.9);
@@ -742,7 +756,7 @@
       display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; width: 100%;
     }
     .boss-chip {
-      display: flex; align-items: center; justify-content: center; gap: 1.5px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;   /* [v56] 윗줄(번호·이름·✓) + 아랫줄 도장 표시 2줄 칩 */
       min-height: 26px; padding: 2px 1px; border-radius: 7px;
       border: 1px dashed rgba(100, 116, 139, 0.5);
       background: rgba(15, 23, 42, 0.62); color: #94a3b8;
@@ -767,6 +781,40 @@
     .boss-chip.cleared .boss-chip-mark { color: #fde047; font-weight: 900; }
     .boss-chip.cleared:active { transform: scale(0.96); }
     .boss-chip[disabled] { pointer-events: none; }
+    /* [v56] 도장 깨기 — 보스 선택 영역 상단 진행 배지 + 보스 칩 도장(✅ 도장 / 도장) */
+    #bossTourBadge {
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      max-width: 100%; padding: 2px 10px; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(66, 32, 6, 0.92), rgba(15, 23, 42, 0.94));
+      border: 1px solid rgba(250, 204, 21, 0.65); color: #fef08a;
+      font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 10.5px; font-weight: 900;
+      letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.95); box-shadow: 0 0 10px rgba(250, 204, 21, 0.28);
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .boss-chip-top {
+      display: flex; align-items: center; justify-content: center; gap: 1.5px; min-width: 0; max-width: 100%;
+    }
+    .boss-chip .boss-chip-tour {
+      display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+      width: 100%; max-width: 100%; padding: 0 2px; border-radius: 4px;
+      font-size: 7.5px; font-weight: 900; line-height: 1.25; letter-spacing: -0.01em;
+      white-space: nowrap; overflow: hidden;
+    }
+    .boss-chip.cleared.tour-todo {
+      border-color: #fb923c;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.45), inset 0 0 6px rgba(250, 204, 21, 0.18);
+    }
+    .boss-chip.cleared.tour-todo .boss-chip-tour {
+      color: #fed7aa; background: rgba(124, 45, 18, 0.8); border: 1px dashed rgba(251, 146, 60, 0.9);
+    }
+    .boss-chip.cleared.tour-done {
+      border-color: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.45), inset 0 0 6px rgba(250, 204, 21, 0.22);
+    }
+    .boss-chip.cleared.tour-done .boss-chip-tour {
+      color: #bbf7d0; background: rgba(22, 101, 52, 0.78); border: 1px solid rgba(74, 222, 128, 0.7);
+    }
     @media (orientation: landscape) and (max-height: 540px) {
       #bossSelect { width: min(90vw, 352px); padding: 3px 6px 4px; gap: 2px; border-radius: 10px; }
       #bossSelectNote { font-size: 9px; }
@@ -1288,6 +1336,26 @@
     }
     @keyframes rpgPop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .result-stat-btn { padding: 5px 14px; font-size: 11px; margin-top: 1px; }
+    /* [v56] 결과창 도장 깨기 — +1/유지 줄 · 완주 축하 강조 박스 (목표 수는 STAGES 동적으로 문구에 출력) */
+    .result-tour {
+      padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 900; line-height: 1.25;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(250, 204, 21, 0.6); color: #fef9c3;
+      max-width: 100%;
+    }
+    .result-tour.tour-new {
+      background: linear-gradient(90deg, rgba(120, 53, 15, 0.95), rgba(161, 98, 7, 0.9));
+      color: #fef3c7; box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+      animation: rpgPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .result-tour.tour-keep { color: #cbd5e1; border-color: rgba(100, 116, 139, 0.7); }
+    .result-tour-done {
+      width: 100%; padding: 5px 8px; border-radius: 9px; font-size: 11.5px; font-weight: 900; line-height: 1.32;
+      text-align: center; color: #fef9c3; white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.92), rgba(180, 83, 9, 0.92));
+      border: 1.5px solid #fde047;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.65), 0 0 18px rgba(168, 85, 247, 0.45);
+      animation: rpgPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
     .result-stat-btn.pt-on {
       border-color: #facc15; color: #fef08a;
       background: linear-gradient(180deg, #422006, #1e293b); box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
@@ -1311,6 +1379,10 @@
     html[lang="en"] .rpg-seg { font-size: 9.5px; padding: 4px 6px; gap: 3px; }
     html[lang="en"] .rpg-stat-info { font-size: 10px; }
     html[lang="en"] .result-levelup, html[lang="en"] .result-rankup, html[lang="en"] .result-shadow { font-size: 10px; }
+    html[lang="en"] #bossTourBadge { font-size: 9.5px; letter-spacing: 0; padding: 2px 8px; }
+    html[lang="en"] .boss-chip .boss-chip-tour { font-size: 7px; letter-spacing: -0.02em; }
+    html[lang="en"] .result-tour { font-size: 10px; }
+    html[lang="en"] .result-tour-done { font-size: 10.5px; }
 
     /* 가로모드(낮은 높이) 컴팩트 */
     @media (orientation: landscape) and (max-height: 540px) {
@@ -1338,9 +1410,18 @@
       .result-rpg { gap: 3px; padding: 4px 6px; }
       .result-levelup, .result-rankup, .result-shadow { padding: 1px 8px; font-size: 10px; }
       .result-stat-btn { padding: 4px 12px; }
+      #bossTourBadge { font-size: 8.5px; padding: 1px 7px; line-height: 1.15; }
+      .boss-chip .boss-chip-tour { font-size: 6.5px; line-height: 1.15; padding: 0 1px; }
+      #resultOverlay { gap: 4px; padding: 8px 16px; }   /* [v56] 가로 낮은 화면에서 도장 줄·축하 박스가 추가돼도 결과창 버튼까지 전부 보이게 간격만 축소 */
+      #resultOverlay #resultTitle { font-size: clamp(20px, 5vw, 30px) !important; }
+      #resultOverlay #resultRank { font-size: 18px !important; }
+      .result-tour { padding: 1px 8px; font-size: 9.5px; }
+      .result-tour-done { padding: 3px 6px; font-size: 10px; }
       .shadow-chip, .shield-badge { font-size: 8px; padding: 1px 4px; }
     }
     @media (max-width: 350px) {
+      #bossTourBadge { font-size: 9px; padding: 2px 7px; }
+      .boss-chip .boss-chip-tour { font-size: 6.5px; }
       .rpg-seg { padding: 4px 5px; font-size: 9.5px; gap: 3px; }
       .rpg-rank { font-size: 10px; }
       .rpg-stat-eff { min-width: 30px; font-size: 9.5px; }
@@ -1614,7 +1695,7 @@
         </div>
         <div>
           <div class="bar-head"><span id="bossNameHud" style="color:#fb7185;">신전의 신상</span><span id="bossHpText">280 / 280</span></div>
-          <div class="bar-wrap"><div id="bossHpBar" class="bar-fill hp-boss" style="width:100%"></div></div>
+          <div class="bar-wrap boss-hp-track" id="bossHpTrack"><div id="bossHpCritTrail" class="crit-trail" aria-hidden="true"></div><div id="bossHpBar" class="bar-fill hp-boss" style="width:100%"></div></div>
           <div class="sp-row"><span id="bossSpLabel">기력</span><div class="bar-wrap thin" style="flex:1;"><div id="bossSpBar" class="bar-fill sp-boss" style="width:0%"></div></div><span id="bossSpText" style="min-width:26px;text-align:right;">0</span></div>
         </div>
       </div>
@@ -1709,6 +1790,7 @@
         </div>
         <button id="startBtn" type="button" class="primary-btn font-comic">레이드 시작</button>
         <div id="bossSelect" aria-label="클리어한 보스 선택">
+          <div id="bossTourBadge" role="status">🎯 도장 깨기</div>
           <div id="bossSelectNote">보스를 클리어하면 여기서 바로 재도전할 수 있어요!</div>
           <div id="bossSelectGrid" role="group" aria-label="보스 선택"></div>
         </div>
@@ -1731,6 +1813,8 @@
           <div id="resultLevelUp" class="result-levelup hidden">LEVEL UP! 스탯 +2</div>
           <div id="resultRankUp" class="result-rankup hidden"></div>
           <div id="resultShadow" class="result-shadow hidden"></div>
+          <div id="resultTour" class="result-tour hidden"></div>
+          <div id="resultTourDone" class="result-tour-done hidden"></div>
           <button type="button" id="resultStatBtn" class="sub-btn result-stat-btn">스탯 찍기</button>
         </div>
         <div class="stage-row">
@@ -5128,7 +5212,7 @@
           clearGroggy();   // [v41] 그로기 도중 승리해도 배너·테두리 즉시 정리
           v53ClearRoleBuffs();   // [v53] 승리 시 역할 버프/디버프(2번 공깎·3번 약점) 초기화
           cancelStageLoad(); cleanupStagePreloadVideos();
-          clearTimers(); clearQte(); stopActionVideo(); updateHud();
+          clearTimers(); clearQte(); stopActionVideo(); v55ResetCritBar(); updateHud();   // [v55] 승리 시 치명타 잔상 바 초기화
           AudioFX.win(); flash('rgba(168,85,247,0.45)');
           const last = stageIdx >= STAGES.length - 1;
           markBossCleared(stage.id);
@@ -5145,7 +5229,7 @@
           clearGroggy();   // [v41] 패배 시에도 그로기 정리
           v53ClearRoleBuffs();   // [v53] 패배 시 역할 버프/디버프 초기화
           cancelStageLoad(); cleanupStagePreloadVideos();
-          clearTimers(); clearQte(); stopActionVideo(); updateHud();
+          clearTimers(); clearQte(); stopActionVideo(); v55ResetCritBar(); updateHud();   // [v55] 패배 시 치명타 잔상 바 초기화
           rpgOnStageDefeated();   // [v42] 패배 기여 EXP 정산
           lastResult = { cleared: false };
           applyResultText();
@@ -5205,7 +5289,9 @@
           if (hit) {
             const atk = rpgBasicAttack(56 + Math.min(36, combo * 4));   // [v47] 일반 평타 ×2 (기존 28 + Math.min(18, combo*2)) · [v42] 근력·이그리트·라칸 치명타
             const dmg = atk.dmg;
+            const v55PrevPct = atk.crit ? v55BossHpPct() : 0;   // [v55] 치명타 잔상 시작 위치 (깎이기 전 체력)
             bossHp -= dmg;
+            if (atk.crit) v55CritBarHit(v55PrevPct);   // [v55] 치명타 → 보스 체력바 빨간 잔상·플래시
             rpgBossHitThisStage = true;
             heroSp = rpgGainSp(10);   // [v42] 지능·카르갈간 반영
             bossCharge = Math.min(100, bossCharge + 22);
@@ -5464,7 +5550,9 @@
               const v53AmpUsed = v53NextSkillAmpActive();
               const sdm = rpgSkillDamage(skill.dmg, v53AmpUsed ? V53_ROLE_NEXT_AMP_MUL : 1);   // [v42] 근력·바란·라칸 치명타 · [v53] 약점 노출 곱연산
               if (v53AmpUsed) v53NextSkillAmp = false;   // [v53→v54] 다음 스킬 1회 피해 +35% → 피해 계산 직후 자동 소모 (시간 제한 없음)
+              const v55PrevPct = sdm.crit ? v55BossHpPct() : 0;   // [v55] 치명타 잔상 시작 위치 (깎이기 전 체력)
               bossHp -= sdm.dmg;
+              if (sdm.crit) v55CritBarHit(v55PrevPct);   // [v55] 치명타 → 보스 체력바 빨간 잔상·플래시
               rpgBossHitThisStage = true;
               if (skill.heal) { heroHp = Math.min(heroMaxHp, heroHp + skill.heal); }
               if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - rpgBossDrain(skill.drainBossSp)); }   // [v41] 보스 기력(스태미나) -45 · [v42] 지능·실라드 반영
@@ -5987,6 +6075,7 @@
           paused = true;
           pauseAt = performance.now();
           pauseTimers();
+          v55ResetCritBar();   // [v55] 일시정지 시 치명타 잔상 바·타이머·클래스 초기화
           if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
           try { actionVideo.pause(); } catch (_) {}
           cancelVideoTrackRaf();   // [v50] 일시정지 즉시 보스 영상 추적 rAF 취소 (숨김·초기화면에서도 동일)
@@ -6051,6 +6140,7 @@
         lastResult = null;
         clearGroggy();   // [v41] 홈 복귀 시 그로기 정리
         v53ClearRoleBuffs();   // [v53] 홈 복귀 시 역할 버프/디버프 초기화
+        v55ResetCritBar();   // [v55] 홈 복귀 시 치명타 잔상 바 초기화
         resetGuardSync();
         baekBeastReset();   // [v49] 홈 복귀 시 백윤호 마수화 변신 상태 초기화
         pickRandomMenuBg();
@@ -6086,6 +6176,7 @@
         lastResult = null;
         clearGroggy();   // [v41] 결과 화면 → 초기화면 시 그로기 정리
         v53ClearRoleBuffs();   // [v53] 결과 화면 → 초기화면: 역할 버프/디버프 초기화
+        v55ResetCritBar();   // [v55] 결과 화면 → 초기화면: 치명타 잔상 바 초기화
         resetGuardSync();
         resultOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); resumeStartBg(); resize();
@@ -6181,27 +6272,37 @@
         const note = document.getElementById('bossSelectNote');
         if (!grid) return;
         const cleared = loadClearedBosses();
+        const tourTS = rpgTourStateOf(currentHero);   // [v56] 현재 영웅의 도장 상태 (STAGES 동적)
         grid.innerHTML = '';
         STAGES.forEach((s, idx) => {
           const isOpen = cleared.indexOf(s.id) !== -1;
+          const isStamped = isOpen && tourTS.stamps.indexOf(s.id) !== -1;   // [v56] 이번 바퀴 도장 찍은 보스
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'boss-chip' + (isOpen ? ' cleared' : '');
+          btn.className = 'boss-chip' + (isOpen ? ' cleared ' + (isStamped ? 'tour-done' : 'tour-todo') : '');
           btn.classList.toggle('cleared', isOpen);
+          if (isOpen) btn.classList.toggle(isStamped ? 'tour-done' : 'tour-todo', true);
           btn.dataset.boss = s.id;
           btn.dataset.stage = String(idx);
           btn.disabled = !isOpen;
           const ariaName = lang === 'en' ? dispStageName(s) : (BOSS_SHORT[s.id] || s.name);
           btn.setAttribute('aria-label', isOpen
-            ? t('{n} {name} 바로 도전', { n: idx + 1, name: ariaName })
+            ? (t('{n} {name} 바로 도전', { n: idx + 1, name: ariaName }) + (isStamped ? rpgT(' · 도장 완료', ' · stamped') : rpgT(' · 도장 미완료', ' · no stamp')))
             : t('{n} {name} 잠김', { n: idx + 1, name: ariaName }));
+          const top = document.createElement('span');
+          top.className = 'boss-chip-top';
           [['boss-chip-num', String(idx + 1)], ['boss-chip-name', bossChipName(s)], ['boss-chip-mark', isOpen ? '✓' : '🔒']].forEach((parts) => {
             const sp = document.createElement('span');
             sp.className = parts[0];
             sp.textContent = parts[1];
-            btn.appendChild(sp);
+            top.appendChild(sp);
           });
-          if (isOpen) {
+          btn.appendChild(top);
+          if (isOpen) {   // [v56] 아랫줄 도장 표시 — 찍음: ✅ 도장(초록) · 아직: 도장(주황 점선)
+            const stp = document.createElement('span');
+            stp.className = 'boss-chip-tour ' + (isStamped ? 'done' : 'todo');
+            stp.textContent = isStamped ? ('✅ ' + rpgT('도장', 'STAMP')) : rpgT('도장', 'STAMP');
+            btn.appendChild(stp);
             bindTap(btn, () => {
               if (loadClearedBosses().indexOf(s.id) === -1) return; // 잠긴 사이 변경됐으면 무시
               AudioFX.phoneTap();
@@ -6214,6 +6315,7 @@
         if (note) note.textContent = cleared.length
           ? t('✓ 클리어한 보스를 누르면 그 보스부터 바로 도전!')
           : t('보스를 클리어하면 여기서 바로 재도전할 수 있어요!');
+        renderBossTourUI();   // [v56] 진행 배지(🎯 도장 깨기 N/총 · M바퀴) 갱신
       }
       bindTap(document.getElementById('muteBtn'), () => {
         document.getElementById('muteBtn').textContent = AudioFX.toggle() ? '🔇' : '🔊';
@@ -6402,9 +6504,9 @@
         'Strongest basic skill (single-hit burst)'
       ];
       const V53_ULT_DESC = {
-        jinwoo: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 모든 공격·스킬 피해 +25% & 치명타 +40% (각성)', en: 'Shadow Monarch (Lv.30+) ultimate · 5s: all attacks & skills +25% damage & +40% crit (Awakening)' },
-        chaein: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 낙인: 보스가 받는 피해 +25% & 치명타 +30%', en: 'Shadow Monarch (Lv.30+) ultimate · 5s Branded: boss takes +25% damage & +30% crit' },
-        baek: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 야성 폭발: 치명타 +35% & 피해 +25%', en: 'Shadow Monarch (Lv.30+) ultimate · 5s Feral Burst: +35% crit & +25% damage' }
+        jinwoo: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 모든 공격·스킬 피해 +25% & 치명타 +40% (각성 · 기본 10%에 합산)', en: 'Shadow Monarch (Lv.30+) ultimate · 5s: all attacks & skills +25% damage & +40% crit (Awakening · added to base 10%)' },
+        chaein: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 낙인: 보스가 받는 피해 +25% & 치명타 +30% (기본 10%에 합산)', en: 'Shadow Monarch (Lv.30+) ultimate · 5s Branded: boss takes +25% damage & +30% crit (added to base 10%)' },
+        baek: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 야성 폭발: 치명타 +35% & 피해 +25% (기본 10%에 합산)', en: 'Shadow Monarch (Lv.30+) ultimate · 5s Feral Burst: +35% crit & +25% damage (added to base 10%)' }
       };
       const V53_INFO_NOTE_KO = '보스 스킬 게이지는 보스가 공격할 때마다 차며, 100%가 되면 보스 스킬이 발동됩니다.';
       const V53_INFO_NOTE_EN = 'The Boss Skill Gauge fills each time the boss acts; at 100% the boss unleashes a skill.';
@@ -6500,7 +6602,7 @@
       // 스탯 4종 — 포인트 상한 25(AGI 는 +30% 상한에 맞춰 20pt) · 무료 초기화 지원
       const RPG_STATS = [
         { id: 'str', icon: '⚔️', abbr: 'STR', ko: '근력', en: 'Strength', maxPts: 25,
-          briefKo: '공격·스킬·그로기 연타의 피해가 커져요.', briefEn: 'Raises the damage of basic attacks, skills, and groggy rush hits.',
+          briefKo: '공격·스킬·그로기 연타의 피해가 커져요. (기본 치명타 확률 10% · 치명타 1.5× 피해)', briefEn: 'Raises the damage of basic attacks, skills, and groggy rush hits. (Base crit chance 10% — crits deal 1.5×.)',
           perKo: '1포인트당 공격·스킬·그로기 피해 +2%', perEn: '+2% attack, skill & groggy damage per point',
           capKo: '+50% (최대 25포인트)', capEn: '+50% (max 25 points)',
           nowKo: (p) => `현재 Lv.${p} → 피해 +${Math.round(Math.min(0.50, p * 0.02) * 100)}% / 상한 +50%`,
@@ -6592,9 +6694,100 @@
         const ratio = Math.max(0, Math.min(1, damagedRatio || 0));
         return Math.max(3, Math.round(clear * ratio * 0.35));
       }
+      // ---------- [v56] 보스 도장 깨기 순회 보너스 (보스 목록·목표·보너스 전부 STAGES 동적 계산) ----------
+      //   · 영웅별 독립: heroes[id].tourStamps(현재 바퀴 도장) · tourCount(누적 완주)
+      //   · 보스가 추가/삭제/순서 변경돼도 동작: 목표 수 = STAGES.length · 완주 = 모든 STAGES id 가 도장에 있을 때
+      //   · 완주 보너스 = (최고 보스만 total 번 잡았을 때 × 1.25) − (전 보스 1바퀴 합계) → 항상 최고 보스 반복보다 +25% 더
+      function rpgTourBossIds() { return STAGES.map((s) => s.id); }
+      function rpgTourTotal() { return rpgTourBossIds().length; }
+      // 저장된 도장 중 지금 STAGES 에 없는 보스 id 는 자동 무시 (삭제/교체 안전 · STAGES 순서로 정렬)
+      function rpgTourValidStamps(heroObj) {
+        const ids = rpgTourBossIds();
+        const raw = (heroObj && Array.isArray(heroObj.tourStamps)) ? heroObj.tourStamps : [];
+        return ids.filter((id) => raw.indexOf(id) !== -1);
+      }
+      function rpgTourStateOf(heroId) {
+        const h = rpgHero(heroId || currentHero);
+        const total = rpgTourTotal();
+        const stamps = rpgTourValidStamps(h);
+        return { stamps: stamps, done: stamps.length, total: total, tourCount: rpgClampInt(h.tourCount, 0, 999999, 0) };
+      }
+      // 완주 보너스 EXP (난이도별 · 현재 STAGES 기준): round10(max(클리어 EXP) × total × 1.25 − Σ클리어 EXP), 최소 10
+      function rpgTourBonusExp(diffKey) {
+        const total = STAGES.length;
+        if (total <= 0) return 0;
+        const exps = STAGES.map((s, i) => rpgClearExp(i, diffKey));
+        const sumAll = exps.reduce((a, b) => a + b, 0);
+        const maxExp = Math.max.apply(null, exps);
+        return Math.max(10, Math.round((maxExp * total * 1.25 - sumAll) / 10) * 10);
+      }
+      // 승리 1회 정산: 현재 보스 도장 1개(중복 없음 · 난이도 무관) → 모든 STAGES id 가 찍히면 완주(보너스 EXP · tourCount+1 · 도장 초기화)
+      function rpgTourStampOnClear(heroId, bossId, diffKey) {
+        const h = rpgHero(heroId);
+        const ids = rpgTourBossIds();
+        const total = ids.length;
+        const stamps = rpgTourValidStamps(h);
+        const inStage = ids.indexOf(bossId) !== -1;
+        let isNew = false;
+        if (inStage && stamps.indexOf(bossId) === -1) { stamps.push(bossId); isNew = true; }
+        let tourCount = rpgClampInt(h.tourCount, 0, 999999, 0);
+        const doneNow = ids.filter((id) => stamps.indexOf(id) !== -1).length;
+        const completed = inStage && total > 0 && ids.every((id) => stamps.indexOf(id) !== -1);
+        let bonusExp = 0;
+        if (completed) {
+          bonusExp = rpgTourBonusExp(diffKey);
+          tourCount += 1;
+          h.tourStamps = [];
+        } else {
+          h.tourStamps = ids.filter((id) => stamps.indexOf(id) !== -1);
+        }
+        h.tourCount = tourCount;
+        rpgSave();
+        return { stamped: inStage, isNew: isNew, done: completed ? total : doneNow, total: total,
+          completed: completed, bonusExp: bonusExp, tourCount: tourCount };
+      }
+      function rpgTourBadgeText(ts) {
+        return rpgT('🎯 도장 깨기 ' + ts.done + '/' + ts.total + (ts.tourCount >= 1 ? ' · ' + ts.tourCount + '바퀴' : ''),
+          '🎯 ' + ts.total + '-Boss Tour ' + ts.done + '/' + ts.total + (ts.tourCount >= 1 ? ' · ' + ts.tourCount + (ts.tourCount === 1 ? ' round' : ' rounds') : ''));
+      }
+      // 초기화면 도장 진행 배지 + 보스 칩 도장 표시 갱신 (영웅 전환 · 언어 전환 · 승리 정산 후 즉시 반영)
+      function renderBossTourUI() {
+        const ts = rpgTourStateOf(currentHero);
+        rpgSetText('bossTourBadge', rpgTourBadgeText(ts));
+        rpgSetAria('bossTourBadge', rpgT('도장 깨기 ' + ts.done + '/' + ts.total, 'Boss tour ' + ts.done + '/' + ts.total));
+        const grid = document.getElementById('bossSelectGrid');
+        if (!grid || !grid.children) return;
+        const cleared = loadClearedBosses();
+        for (let i = 0; i < grid.children.length; i++) {
+          const chip = grid.children[i];
+          if (!chip || !chip.dataset) continue;
+          const id = chip.dataset.boss;
+          if (!id || cleared.indexOf(id) === -1) continue;
+          const stamped = ts.stamps.indexOf(id) !== -1;
+          chip.className = 'boss-chip cleared ' + (stamped ? 'tour-done' : 'tour-todo');
+          chip.classList.toggle('tour-done', stamped);
+          chip.classList.toggle('tour-todo', !stamped);
+          const idx = Number(chip.dataset.stage);
+          const s = STAGES[idx];
+          if (s) {
+            const ariaName = lang === 'en' ? dispStageName(s) : (BOSS_SHORT[s.id] || s.name);
+            chip.setAttribute('aria-label', t('{n} {name} 바로 도전', { n: idx + 1, name: ariaName }) + (stamped ? rpgT(' · 도장 완료', ' · stamped') : rpgT(' · 도장 미완료', ' · no stamp')));
+          }
+          if (chip.children) {
+            for (let j = 0; j < chip.children.length; j++) {
+              const sp = chip.children[j];
+              if (sp && String(sp.className || '').indexOf('boss-chip-tour') !== -1) {
+                sp.className = 'boss-chip-tour ' + (stamped ? 'done' : 'todo');
+                sp.textContent = stamped ? ('✅ ' + rpgT('도장', 'STAMP')) : rpgT('도장', 'STAMP');
+                break;
+              }
+            }
+          }
+        }
+      }
 
       // ---------- 저장 구조 (안전 정규화) ----------
-      function rpgDefaultHero() { return { exp: 0, level: 1, statPoints: 0, stats: { str: 0, vit: 0, agi: 0, int: 0 }, equippedShadows: [] }; }
+      function rpgDefaultHero() { return { exp: 0, level: 1, statPoints: 0, stats: { str: 0, vit: 0, agi: 0, int: 0 }, equippedShadows: [], tourStamps: [], tourCount: 0 }; }   // [v56] tourStamps: 현재 바퀴 도장 배열 · tourCount: 누적 완주 횟수
       function rpgDefaultState() { return { v: 1, heroes: { jinwoo: rpgDefaultHero(), chaein: rpgDefaultHero(), baek: rpgDefaultHero() }, unlockedShadows: [] }; }
       function rpgClampInt(v, lo, hi, dflt) {
         let n = dflt;
@@ -6617,7 +6810,13 @@
           raw.equippedShadows.forEach((id) => { if (RPG_SHADOW_MAP[id] && eq.indexOf(id) === -1) eq.push(id); });
         }
         eq = eq.slice(0, rpgSlotsForLevel(level));
-        return { exp: exp, level: level, statPoints: statPoints, stats: stats, equippedShadows: eq };
+        // [v56] 도장 깨기 — v55 이전 저장에 필드가 없어도 기본값으로 안전 마이그레이션 (레벨/스탯/그림자/기존 해금 100% 보존)
+        const tourStamps = [];
+        if (Array.isArray(raw.tourStamps)) {
+          raw.tourStamps.forEach((id) => { if (typeof id === 'string' && id && tourStamps.indexOf(id) === -1) tourStamps.push(id); });
+        }
+        const tourCount = rpgClampInt(raw.tourCount, 0, 999999, 0);
+        return { exp: exp, level: level, statPoints: statPoints, stats: stats, equippedShadows: eq, tourStamps: tourStamps, tourCount: tourCount };
       }
       function rpgSanitize(raw) {
         const st = rpgDefaultState();
@@ -6789,7 +6988,7 @@
           atkMul: 1 + strBonus + igris,             // 일반 공격 (근력 + 이그리트)
           skillMul: 1 + strBonus + baran,           // 스킬 (근력 + 바란)
           groggyMul: 1 + strBonus + beru,           // 그로기 연타 (근력 + 베르)
-          critChance: rakan,                        // 라칸: 치명타(1.5×) 확률 +10%
+          critChance: BASE_CRIT_CHANCE + rakan,     // [v55] 기본 치명타 확률 10% + 라칸 +10% (피해 1.5× · 각성/낙인/야성과 합연산)
           dmgTakenMul: 1 - kasaka,                  // 카사카: 받는 피해 -8%
           firstHitMul: has('statue') ? 0.70 : 1,   // 석상: 첫 피격 피해 -30%
           shield: has('statue'),
@@ -6804,11 +7003,63 @@
       // 간단 래퍼 (테스트/디버그에서 호출)
       function getHeroBuild(heroId) { return rpgBuildFor(heroId); }
 
+      // ---------- [v55] 기본 치명타 10% + 치명타 체력바 빨간 잔상 ----------
+      const BASE_CRIT_CHANCE = 0.10;          // [v55] 모든 영웅 기본 치명타 확률 10% (라칸 +10% · 각성/낙인/야성과 합연산 · 치명타 피해 1.5× 고정)
+      const V55_CRIT_TRAIL_HOLD_MS = 450;     // [v55] 빨간 잔상 유지 시간
+      const V55_CRIT_TRAIL_FADE_MS = 340;     // [v55] 잔상이 새 체력 위치까지 줄어드는 시간
+      let v55CritFlashTimer = null, v55CritDoneTimer = null;
+      function v55ClearCritTimers() {
+        if (v55CritFlashTimer !== null) { clearTimeout(v55CritFlashTimer); v55CritFlashTimer = null; }
+        if (v55CritDoneTimer !== null) { clearTimeout(v55CritDoneTimer); v55CritDoneTimer = null; }
+      }
+      function v55BossHpPct() {
+        const maxBhp = Math.round(stage.hp * currentDiff.bossHpMul);
+        return maxBhp > 0 ? Math.max(0, Math.min(100, bossHp / maxBhp * 100)) : 0;
+      }
+      // [v55] 일시정지·리셋·스테이지 전환·홈/메뉴: 잔상 바·플래시·타이머 초기화
+      function v55ResetCritBar() {
+        v55ClearCritTimers();
+        const trail = document.getElementById('bossHpCritTrail');
+        const track = document.getElementById('bossHpTrack');
+        if (trail) {
+          if (trail.classList) trail.classList.remove('show');
+          trail.style.transition = 'none';
+          trail.style.opacity = '0';
+          trail.style.width = '0%';
+        }
+        if (track && track.classList) track.classList.remove('crit-hit');
+      }
+      // [v55] 치명타로 보스 체력이 깎인 순간: 깎이기 전 위치(prevPct)까지 빨간 잔상을 채우고
+      //   0.45초 유지 → 0.34초 동안 새 체력 위치까지 줄어들며 사라짐 (연속 치명타는 리셋·갱신)
+      function v55CritBarHit(prevPct) {
+        const trail = document.getElementById('bossHpCritTrail');
+        const track = document.getElementById('bossHpTrack');
+        v55ClearCritTimers();
+        if (!trail || !track || !trail.style) return;
+        const from = Math.max(0, Math.min(100, prevPct));
+        const to = v55BossHpPct();
+        trail.style.transition = 'none';
+        trail.style.width = from + '%';
+        trail.style.opacity = '1';
+        if (trail.classList) trail.classList.add('show');
+        if (track.classList) { track.classList.remove('crit-hit'); track.classList.add('crit-hit'); }
+        void trail.offsetWidth;   // 리플로우: 시작 폭 고정 후에 전환 시작
+        trail.style.transition = 'width ' + V55_CRIT_TRAIL_FADE_MS + 'ms ease-out ' + V55_CRIT_TRAIL_HOLD_MS + 'ms, opacity ' + V55_CRIT_TRAIL_FADE_MS + 'ms ease ' + V55_CRIT_TRAIL_HOLD_MS + 'ms';
+        trail.style.width = to + '%';
+        v55CritFlashTimer = setTimeout(() => { v55CritFlashTimer = null; if (track.classList) track.classList.remove('crit-hit'); }, V55_CRIT_TRAIL_HOLD_MS);
+        v55CritDoneTimer = setTimeout(() => {
+          v55CritDoneTimer = null;
+          if (trail.classList) trail.classList.remove('show');
+          trail.style.transition = 'none';
+          trail.style.opacity = '0';
+          trail.style.width = '0%';
+        }, V55_CRIT_TRAIL_HOLD_MS + V55_CRIT_TRAIL_FADE_MS + 60);
+      }
       function rpgBasicAttack(base) {
         const b = heroBuild || rpgBuildFor(currentHero);
         let dmg = Math.max(1, Math.round(base * b.atkMul * v43DamageMul()));   // [v43] 영체화·낙인 피해 +25%
         let crit = false;
-        const v43Crit = b.critChance + v43CritBonus();                        // [v43] 영체화 치명타 +40% · 낙인 +30%
+        const v43Crit = b.critChance + v43CritBonus();                        // [v43] 영체화 치명타 +40% · 낙인 +30% · [v55] 기본 10%는 b.critChance에 포함
         if (v43Crit > 0 && Math.random() < v43Crit) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
         return { dmg: dmg, crit: crit };
       }
@@ -6816,7 +7067,7 @@
         const b = heroBuild || rpgBuildFor(currentHero);
         let dmg = Math.max(1, Math.round(base * b.skillMul * v43DamageMul() * (extraMul || 1)));   // [v43] 영체화·낙인 피해 +25% · [v53] 약점 노출(×1.35) 곱연산
         let crit = false;
-        const v43Crit = b.critChance + v43CritBonus();
+        const v43Crit = b.critChance + v43CritBonus();                        // [v55] 기본 10% + 라칸 + 각성/낙인/야성
         if (v43Crit > 0 && Math.random() < v43Crit) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
         return { dmg: dmg, crit: crit };
       }
@@ -6856,6 +7107,7 @@
         if (rpgExpAnimTimer !== null) { clearTimeout(rpgExpAnimTimer); rpgExpAnimTimer = null; }
         v43ResetMonarchFx();   // [v43] 이전 스테이지의 영체화·낙인 5초 효과 초기화
         v53ClearRoleBuffs();   // [v53] 이전 스테이지의 역할 버프/디버프(2번 공깎·3번 약점) 초기화
+        v55ResetCritBar();   // [v55] 이전 스테이지의 치명타 잔상 바 초기화
         heroBuild = rpgBuildFor(currentHero);
         heroMaxHp = Math.max(1, stage.heroHp + heroBuild.hpBonus);
         rpgBossHitThisStage = false;
@@ -6876,14 +7128,24 @@
           newShadow = stage.id;
           rpgSave();
         }
+        // [v56] 승리 도장 +1 (패배/포기는 rpgOnStageDefeated 경로라 여기 오지 않음) → 완주 시 rpgGrantExp 로 보너스 EXP 지급 (레벨업·스탯 +2 반영)
+        const tour = rpgTourStampOnClear(heroId, stage.id, currentDiffKey);
+        let gFinal = g;
+        if (tour.completed && tour.bonusExp > 0) {
+          const g2 = rpgGrantExp(heroId, tour.bonusExp);
+          gFinal = { gained: g.gained + g2.gained, exp: g2.exp, level: g2.level, req: g2.req,
+            levelsGained: g.levelsGained + g2.levelsGained, pointsGained: g.pointsGained + g2.pointsGained,
+            rankChanged: g.rankChanged || g2.rankChanged, before: g.before, after: g2.after };
+        }
         rpgLastRpgResult = {
-          cleared: true, gained: g.gained,
+          cleared: true, gained: gFinal.gained,
           expBefore: expBefore, levelBefore: levelBefore, reqBefore: reqBefore,
-          exp: g.exp, level: g.level, req: g.req,
-          levelsGained: g.levelsGained, pointsGained: g.pointsGained,
-          rankChanged: g.rankChanged, rankBefore: g.before.rank, rankAfter: g.after.rank,
-          newShadow: newShadow, animate: true
+          exp: gFinal.exp, level: gFinal.level, req: gFinal.req,
+          levelsGained: gFinal.levelsGained, pointsGained: gFinal.pointsGained,
+          rankChanged: gFinal.rankChanged, rankBefore: gFinal.before.rank, rankAfter: gFinal.after.rank,
+          newShadow: newShadow, animate: true, tour: tour
         };
+        renderBossTourUI();   // [v56] 승리 직후 초기화면 도장 배지·칩 상태도 새 도장으로 갱신
       }
       function rpgOnStageDefeated() {
         const heroId = currentHero;
@@ -6930,6 +7192,7 @@
           monNote.textContent = rpgT('그림자 군주(Lv.30+): 최대 기력 150 & 전용 필살기 해금', 'Shadow Monarch (Lv.30+): Max Energy 150 & exclusive ultimate unlocked');
           monNote.classList.toggle('on', h.level >= V43_MONARCH_LEVEL);
         }
+        renderBossTourUI();   // [v56] 선택 영웅의 도장 배지·보스 칩 도장 표시 즉시 교체
         updateHeroCardRoles();   // [v48] 레벨업·초기화·언어 전환·결과창 복귀 때도 카드 등급·Lv 즉시 갱신
       }
       function setRpgExpFill(id, h) {
@@ -7071,8 +7334,8 @@
           if (eq.indexOf('rakan') !== -1) parts.push(rpgT(nameOf('rakan') + ' 치명타 확률 +10%', nameOf('rakan') + ' crit chance +10%'));
           if (!parts.length) return { has: false, text: '' };
           const total = rpgT(
-            '합산 → 일반 공격 +' + Math.round((b.atkMul - 1) * 100) + '% · 스킬 +' + Math.round((b.skillMul - 1) * 100) + '% · 그로기 +' + Math.round((b.groggyMul - 1) * 100) + '%',
-            'Total → Basic +' + Math.round((b.atkMul - 1) * 100) + '% · Skill +' + Math.round((b.skillMul - 1) * 100) + '% · Groggy +' + Math.round((b.groggyMul - 1) * 100) + '%');
+            '합산 → 일반 공격 +' + Math.round((b.atkMul - 1) * 100) + '% · 스킬 +' + Math.round((b.skillMul - 1) * 100) + '% · 그로기 +' + Math.round((b.groggyMul - 1) * 100) + '% · 치명타 ' + Math.round(b.critChance * 100) + '%',
+            'Total → Basic +' + Math.round((b.atkMul - 1) * 100) + '% · Skill +' + Math.round((b.skillMul - 1) * 100) + '% · Groggy +' + Math.round((b.groggyMul - 1) * 100) + '% · Crit ' + Math.round(b.critChance * 100) + '%');
           return { has: true, text: parts.join(' · ') + '\n' + total };
         }
         if (def.id === 'vit') {
@@ -7194,6 +7457,34 @@
           if (show) {
             const def = RPG_SHADOW_MAP[rr.newShadow];
             sh.textContent = rpgT('일어나라! ' + def.ko + ' 추출!', 'Arise! ' + def.en + ' extracted!');
+          }
+        }
+        // [v56] 도장 깨기 결과 — 승리 시 +1 / 유지, 모든 STAGES 보스(동적 total) 완주 순간 축하 강조 박스
+        const tour = (rr.cleared && rr.tour) ? rr.tour : null;
+        const tr = document.getElementById('resultTour');
+        if (tr) {
+          if (tour) {
+            tr.className = 'result-tour ' + (tour.isNew ? 'tour-new' : 'tour-keep');
+            tr.classList.toggle('hidden', false);
+            tr.textContent = tour.isNew
+              ? rpgT('🎯 도장 깨기 +1 (' + tour.done + '/' + tour.total + ')', '🎯 ' + tour.total + '-Boss Tour +1 (' + tour.done + '/' + tour.total + ')')
+              : rpgT('🎯 도장 깨기 유지 (' + tour.done + '/' + tour.total + ')', '🎯 ' + tour.total + '-Boss Tour kept (' + tour.done + '/' + tour.total + ')');
+          } else {
+            tr.className = 'result-tour hidden';
+            tr.classList.toggle('hidden', true);
+          }
+        }
+        const td = document.getElementById('resultTourDone');
+        if (td) {
+          const showDone = !!(tour && tour.completed);
+          if (showDone) {
+            td.className = 'result-tour-done';
+            td.classList.toggle('hidden', false);
+            td.textContent = rpgT('🏆 ' + tour.total + '보스 도장 깨기 완주! 보너스 EXP +' + tour.bonusExp + ' (' + tour.tourCount + '바퀴 시작)',
+              '🏆 ' + tour.total + '-Boss Tour Complete! Bonus EXP +' + tour.bonusExp + ' (Round ' + tour.tourCount + ' started)');
+          } else {
+            td.className = 'result-tour-done hidden';
+            td.classList.toggle('hidden', true);
           }
         }
         const sb = document.getElementById('resultStatBtn');
