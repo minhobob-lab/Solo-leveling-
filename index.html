@@ -381,6 +381,113 @@
       to { opacity: 1; }
     }
     .skill-cost { font-size: 10px; color: #d8b4fe; }
+    /* ===== [v53] A안 역할 분담형 스킬 — 버튼 1줄 역할 꼬리표(.sk-role) · 전투 중 역할 배지(.role-fx-chip) · 역할 팝업(.role-pop) ===== */
+    .sk-role {
+      display: inline-block; max-width: 100%; flex: 0 0 auto;
+      padding: 0 5px; border-radius: 999px;
+      background: rgba(8, 12, 24, 0.78); border: 1px solid rgba(148, 163, 184, 0.42);
+      color: #cbd5e1; font-size: 8.5px; font-weight: 800; line-height: 1.35; letter-spacing: -0.01em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none;
+    }
+    .skill-btn.ready .sk-role { background: rgba(12, 5, 34, 0.82); }
+    .sk-role.sk-role-0 { border-color: rgba(34, 211, 238, 0.7); color: #a5f3fc; }
+    .sk-role.sk-role-1 { border-color: rgba(56, 189, 248, 0.7); color: #bae6fd; }
+    .sk-role.sk-role-2 { border-color: rgba(192, 132, 252, 0.75); color: #e9d5ff; }
+    .sk-role.sk-role-3 { border-color: rgba(52, 211, 153, 0.7); color: #a7f3d0; }
+    .sk-role.sk-role-4 { border-color: rgba(244, 114, 182, 0.75); color: #fbcfe8; }
+    .sk-role.sk-role-5 { border-color: rgba(251, 191, 36, 0.75); color: #fde68a; }
+    .sk-role.sk-role-6 { border-color: rgba(253, 224, 71, 0.85); color: #fef08a; }
+    html[lang="en"] .sk-role { font-size: 8px; letter-spacing: -0.02em; padding: 0 4px; }
+    .sfx-pop.role-pop { font-size: 17px; letter-spacing: 0.01em; animation: sfxPop 0.74s ease-out forwards; }
+    .role-fx-chip {
+      display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+      padding: 1px 6px; border-radius: 999px;
+      background: rgba(8, 6, 20, 0.84); border: 1.5px solid #38bdf8;
+      color: #bae6fd; font-size: 9px; font-weight: 900; line-height: 1.25; white-space: nowrap;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+    .role-fx-chip.atkdown { border-color: #38bdf8; color: #bae6fd; box-shadow: 0 0 10px rgba(56, 189, 248, 0.55); }
+    .role-fx-chip.amp { border-color: #c084fc; color: #e9d5ff; box-shadow: 0 0 10px rgba(192, 132, 252, 0.6); }
+    .role-fx-chip .role-fx-time { font-size: 8px; font-weight: 800; opacity: 0.88; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .sk-role { font-size: 8px !important; padding: 0 4px; line-height: 1.25; }
+      .role-fx-chip { font-size: 8px; padding: 1px 5px; }
+      .sfx-pop.role-pop { font-size: 14px; }
+    }
+    @media (max-width: 350px) {
+      .sk-role { font-size: 8px; padding: 0 4px; }
+    }
+    /* ===== [v53] 스킬 안내 ? 버튼 + 모달 — 플레이어가 1~7번 스킬 효과·보스 스킬 게이지 의미를 쉽게 읽는다 ===== */
+    #skillInfoBtn {
+      position: absolute; right: 6px; top: 5px; z-index: 26;
+      width: 26px; height: 26px; padding: 0; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1.5px solid rgba(192, 132, 252, 0.85);
+      background: rgba(8, 6, 20, 0.82); color: #e9d5ff;
+      font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; font-weight: 900; line-height: 1;
+      cursor: pointer; touch-action: manipulation;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.45);
+    }
+    #skillInfoBtn:active { transform: scale(0.94); border-color: #f0abfc; color: #ffffff; }
+    #gameRoot.menu-active #skillInfoBtn { display: none !important; }   /* 초기화면에서는 숨김 — 초기화면은 성장 모달 하단 버튼 */
+    #skillInfoModal { z-index: 62; background: rgba(2, 6, 14, 0.86); padding: 10px; }
+    #skillInfoModal.hidden { display: none !important; }
+    .ski-box {
+      width: min(96%, 420px); max-height: 94%; min-height: 0; display: flex; flex-direction: column; gap: 6px;
+      padding: 10px 10px 9px; border-radius: 16px; text-align: left;
+      border: 1.5px solid rgba(168, 85, 247, 0.65);
+      background: linear-gradient(180deg, rgba(17, 24, 48, 0.98), rgba(5, 8, 20, 0.98));
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.7), inset 0 0 22px rgba(88, 28, 135, 0.35);
+    }
+    .ski-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
+    .ski-title-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .ski-hero { font-size: 12px; font-weight: 800; color: #67e8f9; white-space: nowrap; }
+    .ski-title { font-size: 18px; font-weight: 900; color: #f8fafc; white-space: nowrap; }
+    .ski-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+    .ski-row {
+      flex: 0 0 auto; padding: 4px 6px 5px; border-radius: 9px;
+      background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(100, 116, 139, 0.4);
+    }
+    .ski-row-top { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .ski-num {
+      flex: 0 0 auto; width: 15px; height: 15px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(88, 28, 135, 0.9); border: 1px solid rgba(192, 132, 252, 0.75);
+      color: #f5d0fe; font-size: 8.5px; font-weight: 900; line-height: 1;
+    }
+    .ski-name { font-size: 11px; font-weight: 900; color: #f8fafc; white-space: nowrap; }
+    .ski-meta { font-size: 8.5px; font-weight: 800; color: #c4b5fd; white-space: nowrap; }
+    .ski-dmg { color: #fda4af; }
+    .ski-row-top .sk-role { margin-left: auto; }
+    .ski-desc { margin-top: 2px; font-size: 9.5px; font-weight: 700; color: #cbd5e1; line-height: 1.4; letter-spacing: -0.01em; word-break: keep-all; }
+    .ski-row.locked { opacity: 0.86; }
+    .ski-row.locked .ski-desc { color: #fde68a; }
+    .ski-note {
+      flex: 0 0 auto; padding: 5px 7px; border-radius: 9px; text-align: center;
+      background: rgba(8, 47, 73, 0.55); border: 1px dashed rgba(103, 232, 249, 0.55);
+      color: #a5f3fc; font-size: 9.5px; font-weight: 800; line-height: 1.4; word-break: keep-all;
+    }
+    .ski-ok { align-self: center; flex: 0 0 auto; font-size: 14px; padding: 7px 24px; }
+    .rpg-skillinfo-btn {
+      flex: 0 0 auto; align-self: center; padding: 4px 14px; border-radius: 999px;
+      border: 1px solid rgba(192, 132, 252, 0.65); background: rgba(30, 27, 75, 0.8);
+      color: #e9d5ff; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 10.5px; font-weight: 900;
+      cursor: pointer; touch-action: manipulation;
+    }
+    html[lang="en"] .ski-title { font-size: 15px; }
+    html[lang="en"] .ski-name { font-size: 10px; }
+    html[lang="en"] .ski-desc { font-size: 8.8px; letter-spacing: -0.02em; }
+    html[lang="en"] .ski-note { font-size: 8.8px; }
+    html[lang="en"] .ski-meta { font-size: 8px; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #skillInfoBtn { width: 24px; height: 24px; font-size: 13px; }
+      .ski-box { width: min(80%, 430px); max-height: 96%; padding: 6px 8px; gap: 4px; border-radius: 12px; }
+      .ski-title { font-size: 15px; }
+      .ski-row { padding: 3px 5px; }
+      .ski-desc { font-size: 9px; }
+      .ski-note { padding: 3px 6px; font-size: 8.8px; }
+      .ski-ok { padding: 5px 18px; font-size: 12px; }
+    }
 
     /* FOOTER */
     #footerBar { display: none !important; }
@@ -1534,8 +1641,13 @@
         <div id="shieldBadge" class="shield-badge hidden"><span class="shield-ico">🛡️</span><span id="shieldBadgeTxt" class="shield-txt">보호막</span></div>
         <div id="shadowChips" class="shadow-chips hidden"></div>
         <div id="monarchFxChip" class="monarch-fx-chip hidden"><span id="monarchFxChipTxt">영체화!</span><span id="monarchFxChipTime" class="monarch-fx-time">5.0s</span></div>
+        <!-- [v53] A안 역할 분담형 — 2번 스킬 '공깎 -25%' · 3번 스킬 '약점 +35%' 실시간 배지 (만료 시 자동 숨김) -->
+        <div id="v53AtkDownChip" class="role-fx-chip atkdown hidden"><span id="v53AtkDownTxt">공깎 -25%</span><span id="v53AtkDownTime" class="role-fx-time">6.0s</span></div>
+        <div id="v53AmpChip" class="role-fx-chip amp hidden"><span id="v53AmpTxt">약점 +35%</span><span id="v53AmpTime" class="role-fx-time">6.0s</span></div>
       </div>
 
+      <!-- [v53] 스킬 안내 ? 버튼 — 전투 중 탭하면 자동 일시정지 후 1~7번 스킬 효과·보스 스킬 게이지 설명 -->
+      <button type="button" id="skillInfoBtn" class="skill-info-btn" aria-haspopup="dialog" aria-label="스킬 안내" title="스킬 안내">?</button>
       <div id="cutinLayer"><div id="cutinBanner" class="font-comic hidden">스킬 발동!</div></div>
       <div id="cutsceneLayer" class="hidden">
         <div id="cutscenePanel" class="cutscene-panel">
@@ -1768,6 +1880,23 @@
             </div>
           </div>
           <div id="rpgModalHint" class="rpg-modal-hint" aria-live="polite"></div>
+          <!-- [v53] 초기화면(성장 모달 하단)에서도 전투 전에 스킬 안내를 미리 볼 수 있는 버튼 -->
+          <button type="button" id="rpgSkillInfoBtn" class="rpg-skillinfo-btn">? 스킬 안내</button>
+        </div>
+      </div>
+      <!-- [v53] 스킬 안내 모달 — 현재 영웅 1~7번 스킬 이름·기력·피해·역할 꼬리표·쉬운 설명 + 보스 스킬 게이지 안내 (KO/EN 자동) -->
+      <div id="skillInfoModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="skillInfoTitle">
+        <div id="skillInfoBox" class="ski-box">
+          <div class="ski-head">
+            <div class="ski-title-wrap">
+              <span id="skillInfoHero" class="ski-hero">성진우</span>
+              <span id="skillInfoTitle" class="ski-title font-comic">스킬 안내</span>
+            </div>
+            <button type="button" id="skillInfoClose" class="rpg-close" aria-label="닫기">✕</button>
+          </div>
+          <div id="skillInfoList" class="ski-list"></div>
+          <div id="skillInfoNote" class="ski-note">보스 스킬 게이지는 보스가 공격할 때마다 차며, 100%가 되면 보스 스킬이 발동됩니다.</div>
+          <button type="button" id="skillInfoOk" class="primary-btn ski-ok font-comic">닫기</button>
         </div>
       </div>
       <!-- [v42] 스탯 설명 팝업 (`?` 버튼 / 스탯 이름 탭) -->
@@ -2595,6 +2724,9 @@
         '그림자 군주 필살기': 'MONARCH ULTIMATE',
         '영체화!': 'MANIFESTATION!',
         '낙인!': 'BRANDED!',
+        // [v53] A안 역할 분담형 — 전투 구석 역할 배지 문구
+        '공깎 -25%': 'ATK -25%',
+        '약점 +35%': 'NEXT +35%',
         '그림자 군주': 'Shadow Monarch',
         '그림자 군주(Lv.30+): 최대 기력 150 & 전용 필살기 해금': 'Shadow Monarch (Lv.30+): Max Energy 150 & exclusive ultimate unlocked'
       };
@@ -2689,11 +2821,11 @@
           const nm = lang === 'en' ? h.btnEn[i] : h.btnKo[i];
           if (sk.isMonarchUlt) {
             // [v43] 그림자 군주 전용 7번째 필살기 — 황금·보라 전용 버튼 (설명은 title·aria-label)
-            btn.innerHTML = `<span class="sk-ult-tag">${t('그림자 군주 필살기')}</span><span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span>`;
+            btn.innerHTML = `<span class="sk-ult-tag">${t('그림자 군주 필살기')}</span><span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span><span class="sk-role sk-role-${i}">${v53RoleTagOf(h.id, i)}</span>`;   // [v53] 7번 역할 꼬리표(각성/낙인/야성)
             const desc = lang === 'en' ? (sk.descEn || nm) : (sk.descKo || nm);
             try { if (btn.setAttribute) { btn.setAttribute('title', desc); btn.setAttribute('aria-label', desc); } } catch (_) {}
           } else {
-            btn.innerHTML = `<span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span>`;
+            btn.innerHTML = `<span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span><span class="sk-role sk-role-${i}">${v53RoleTagOf(h.id, i)}</span>`;   // [v53] 1줄 역할 꼬리표
           }
         });
         v43SyncMonarchUltUI();   // [v43] Lv.30+ 에서만 7번 필살기 버튼 표시
@@ -2792,6 +2924,7 @@
         if (lastResult && ro && !ro.classList.contains('hidden')) applyResultText();
         rpgOnLanguageChanged();   // [v42] 랭크·스탯·그림자·설명 팝업·전투 칩 즉시 재번역
         v44ApplyLang();   // [v44] PC 키캡/힌트/⌨ 단축키 팝업/일시정지 요약 카드 KO/EN + 스킬 키캡 재부착
+        skillInfoApplyLang();   // [v53] 스킬 안내 ? 모달(제목·설명·버튼·목록) KO/EN 즉시 반영
         if (phase === 'IDLE') say(t('레이드 시작을 누르면 전투가 시작됩니다!'));
       }
       function setLanguage(next) {
@@ -2816,15 +2949,26 @@
 
       // 주인공 고유 스킬 6종 (원작 웹툰 반영, 스킬별 고유 고정 오른손 좌표!) · [v48] 성진우·차해인 14종 스킬 피해 ×0.5 (= v46 기준 ×1.5 · dmg 114~465) · 초기화면 캐릭터 카드 역할 라벨 = 실제 RPG 등급 · Lv
       const HERO_SKILLS = [
+        // [v53] A안 역할 분담형 1번 — 적중 후 기력 +12 환급(최대 기력 상한) · 보스 스킬 게이지 -15
         { id: 'hero-skill', name: '질주 · 단검 찌르기', cost: 30, count: 3, inputMs: 3600, dmg: 114, color: '#22d3ee',
+          refundSp: 12, drainBossCharge: 15,
+          rolePopKo: '기력+12 · 충전-15%', rolePopEn: 'SP+12 · CHG-15%',
           pts: [[64, 34], [82, 50], [66, 68]] },
+        // [v53] A안 역할 분담형 2번 — 6초간 보스 공격력 -25%
         { id: 'hero-sk-ruler', name: '지배자의 손길', cost: 50, count: 4, inputMs: 4200, dmg: 174, color: '#38bdf8',
+          bossAtkDownMs: 6000, bossAtkDownMul: 0.75,
+          rolePopKo: '보스 공깎 -25%', rolePopEn: 'BOSS ATK -25%',
           pts: [[62, 30], [84, 36], [64, 66], [84, 64]] },
+        // [v53] A안 역할 분담형 3번 — 6초간 약점 노출: 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
         { id: 'hero-sk-throw', name: '연속 단검 투척', cost: 65, count: 4, inputMs: 4000, dmg: 207, color: '#a855f7',
+          nextSkillAmpMs: 6000, nextSkillAmpMul: 1.35,
+          rolePopKo: '약점 노출 +35%', rolePopEn: 'NEXT SKILL +35%',
           pts: [[84, 28], [62, 46], [86, 56], [64, 72]] },
         { id: 'hero-sk-exchange', name: '그림자 교환', cost: 75, count: 4, inputMs: 4100, dmg: 195, heal: 28, color: '#818cf8',
           pts: [[60, 68], [84, 32], [60, 32], [84, 68]] },
-        { id: 'hero-sk-fear', name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 255, drainBossSp: 45, color: '#f472b6',
+        // [v53] A안 역할 분담형 5번 — 기존 보스 기력 -45 유지 + 보스 스킬 게이지 -40 (필살기 캔슬)
+        { id: 'hero-sk-fear', name: '용의 공포', cost: 90, count: 5, inputMs: 4600, dmg: 255, drainBossSp: 45, drainBossCharge: 40, color: '#f472b6',
+          rolePopKo: '기력-45 · 캔슬-40%', rolePopEn: 'SP-45 · CANCEL-40%',
           pts: [[73, 26], [60, 46], [86, 46], [64, 70], [82, 70]] },
         { id: 'hero-sk-arise', name: '일어나라! 그림자 군단', cost: 100, count: 5, inputMs: 4800, dmg: 330, color: '#c084fc', isArise: true,
           pts: [[60, 28], [86, 30], [73, 49], [60, 70], [86, 68]] },
@@ -2838,15 +2982,26 @@
       // ===== [차해인] 신규 플레이어블 주인공 — HERO_SKILLS 와 밸런스 1:1 동일 (cost/count/inputMs/dmg/heal/drainBossSp) =====
       // 테마 색상: 황금/진홍 (#fbbf24 · #f59e0b · #fde047 · #fb7185 · #f97316 · #fef08a)
       const CHAEIN_SKILLS = [
+        // [v53] A안 역할 분담형 1번 — 적중 후 기력 +12 환급(최대 기력 상한) · 보스 스킬 게이지 -15
         { id: 'chaein-sk-flash', name: '섬광 돌진', cost: 30, count: 3, inputMs: 3600, dmg: 114, color: '#fbbf24',
+          refundSp: 12, drainBossCharge: 15,
+          rolePopKo: '기력+12 · 충전-15%', rolePopEn: 'SP+12 · CHG-15%',
           pts: [[59, 66], [73, 48], [86, 30]] },
+        // [v53] A안 역할 분담형 2번 — 6초간 보스 공격력 -25%
         { id: 'chaein-sk-dance', name: '검무(劍舞)', cost: 50, count: 4, inputMs: 4200, dmg: 174, color: '#f59e0b',
+          bossAtkDownMs: 6000, bossAtkDownMul: 0.75,
+          rolePopKo: '보스 공깎 -25%', rolePopEn: 'BOSS ATK -25%',
           pts: [[73, 27], [86, 49], [73, 72], [60, 49]] },
+        // [v53] A안 역할 분담형 3번 — 6초간 약점 노출: 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
         { id: 'chaein-sk-flurry', name: '연환 베기', cost: 65, count: 4, inputMs: 4000, dmg: 207, color: '#fde047',
+          nextSkillAmpMs: 6000, nextSkillAmpMul: 1.35,
+          rolePopKo: '약점 노출 +35%', rolePopEn: 'NEXT SKILL +35%',
           pts: [[60, 70], [86, 58], [60, 42], [86, 28]] },
         { id: 'chaein-sk-waltz', name: '검의 춤 · 회피 일섬', cost: 75, count: 4, inputMs: 4100, dmg: 195, heal: 28, color: '#fb7185',
           pts: [[85, 70], [62, 60], [62, 38], [85, 28]] },
-        { id: 'chaein-sk-break', name: '빛의 검기 · 파갑', cost: 90, count: 5, inputMs: 4600, dmg: 255, drainBossSp: 45, color: '#f97316',
+        // [v53] A안 역할 분담형 5번 — 기존 보스 기력 -45 유지 + 보스 스킬 게이지 -40 (필살기 캔슬)
+        { id: 'chaein-sk-break', name: '빛의 검기 · 파갑', cost: 90, count: 5, inputMs: 4600, dmg: 255, drainBossSp: 45, drainBossCharge: 40, color: '#f97316',
+          rolePopKo: '기력-45 · 캔슬-40%', rolePopEn: 'SP-45 · CANCEL-40%',
           pts: [[73, 49], [73, 26], [86, 49], [73, 72], [60, 49]] },
         { id: 'chaein-sk-light', name: '빛의 비(光雨)', cost: 100, count: 5, inputMs: 4800, dmg: 330, color: '#fef08a', isArise: true,
           pts: [[60, 27], [73, 52], [86, 27], [65, 70], [81, 70]] },
@@ -2865,15 +3020,26 @@
       //   · 6번 극 : 마수화 · 7번 신격(그림자 군주 Lv.30+ 전용) = fb-baek-beast 마수화 스프라이트로 변신 연출
       //   · 7번 신격 = 5초 '야성 폭발' 버프(치명타 +35% · 피해 +25%) · 시그니처 6버튼 '백호의 발톱' (성진우 어둠의 왕관·차해인 빛의 십자검과 겹치지 않는 전용 좌표)
       const BAEK_SKILLS = [
+        // [v53] A안 역할 분담형 1번 — 적중 후 기력 +12 환급(최대 기력 상한) · 보스 스킬 게이지 -15
         { id: 'baek-sk-strike', name: '맹수의 일격', cost: 30, count: 3, inputMs: 3600, dmg: 114, color: '#fb923c',
+          refundSp: 12, drainBossCharge: 15,
+          rolePopKo: '기력+12 · 충전-15%', rolePopEn: 'SP+12 · CHG-15%',
           pts: [[60, 70], [86, 52], [62, 32]] },
+        // [v53] A안 역할 분담형 2번 — 6초간 보스 공격력 -25%
         { id: 'baek-sk-claw', name: '마수의 손톱', cost: 42, count: 4, inputMs: 4200, dmg: 174, color: '#f97316',
+          bossAtkDownMs: 6000, bossAtkDownMul: 0.75,
+          rolePopKo: '보스 공깎 -25%', rolePopEn: 'BOSS ATK -25%',
           pts: [[60, 26], [86, 40], [60, 56], [86, 72]] },
+        // [v53] A안 역할 분담형 3번 — 6초간 약점 노출: 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
         { id: 'baek-sk-feral', name: '맹습', cost: 52, count: 4, inputMs: 4000, dmg: 207, color: '#fdba74',
+          nextSkillAmpMs: 6000, nextSkillAmpMul: 1.35,
+          rolePopKo: '약점 노출 +35%', rolePopEn: 'NEXT SKILL +35%',
           pts: [[86, 68], [60, 70], [60, 44], [86, 24]] },
         { id: 'baek-sk-rend', name: '숨통 끊기', cost: 48, count: 4, inputMs: 4100, dmg: 195, heal: 28, color: '#fbbf24',
           pts: [[62, 28], [84, 28], [84, 70], [62, 70]] },
-        { id: 'baek-sk-roar', name: '백호의 포효', cost: 68, count: 5, inputMs: 4600, dmg: 255, drainBossSp: 45, color: '#fde68a',
+        // [v53] A안 역할 분담형 5번 — 기존 보스 기력 -45 유지 + 보스 스킬 게이지 -40 (필살기 캔슬)
+        { id: 'baek-sk-roar', name: '백호의 포효', cost: 68, count: 5, inputMs: 4600, dmg: 255, drainBossSp: 45, drainBossCharge: 40, color: '#fde68a',
+          rolePopKo: '기력-45 · 캔슬-40%', rolePopEn: 'SP-45 · CANCEL-40%',
           pts: [[73, 44], [86, 24], [86, 64], [60, 64], [60, 24]] },
         { id: 'baek-sk-beast', name: '극 : 마수화', cost: 88, count: 5, inputMs: 4800, dmg: 330, color: '#e2e8f0', isArise: true, beastForm: true,
           pts: [[60, 72], [66, 46], [74, 22], [82, 46], [86, 72]] },
@@ -2885,6 +3051,16 @@
       ];
       const BAEK_BTN_KO = ['맹수의 일격 (3)', '마수의 손톱 (4)', '맹습 (4)', '숨통 끊기 (4·회복)', '백호의 포효 (5)', '극 : 마수화 (5)', '신격 (6)'];
       const BAEK_BTN_EN = ['Beast Strike (3)', 'Claws of the Beast (4)', 'Feral Pounce (4)', 'Throat Rend (4·Heal)', "White Tiger's Roar (5)", 'Extreme: Transformation (5)', 'Deity Form (6)'];
+      // [v53] A안 역할 분담형 — 스킬 버튼 1줄 역할 꼬리표 (인덱스 0~6 = 1~7번 스킬 · KO/EN)
+      const V53_ROLE_TAGS = {
+        jinwoo: { ko: ['환급·방해', '공깎25%', '다음+35%', '회복+28', '캔슬40%', '폭딜', '각성'], en: ['SP·CHG', 'ATK-25%', 'NEXT+35%', 'HEAL+28%', 'CNCL-40%', 'BURST', 'AWAKEN'] },
+        chaein: { ko: ['환급·방해', '공깎25%', '다음+35%', '회복+28', '캔슬40%', '폭딜', '낙인'], en: ['SP·CHG', 'ATK-25%', 'NEXT+35%', 'HEAL+28%', 'CNCL-40%', 'BURST', 'BRAND'] },
+        baek:   { ko: ['환급·방해', '공깎25%', '다음+35%', '회복+28', '캔슬40%', '폭딜', '야성'], en: ['SP·CHG', 'ATK-25%', 'NEXT+35%', 'HEAL+28%', 'CNCL-40%', 'BURST', 'FERAL'] }
+      };
+      function v53RoleTagOf(heroId, idx) {
+        const h = V53_ROLE_TAGS[heroId] || V53_ROLE_TAGS.jinwoo;
+        return lang === 'en' ? (h.en[idx] || '') : (h.ko[idx] || '');
+      }
 
       // [차해인] 10보스 클리어 해금 + 선택 영웅 저장 (sl_boss_rush_hero_v1: 'jinwoo' 기본 / 'chaein' / [v49] 'baek')
       const HERO_KEY = 'sl_boss_rush_hero_v1';
@@ -4866,8 +5042,8 @@
 
       // 캔버스를 그리지 않는 프레임(영상 재생 중 등)에도 시간 제한만은 계속 처리한다.
       function tickFrameTimeouts() {
-        // [4] 0.8초 일반 공격/방어 링
-        if (activeQuick) {
+        // [4] 0.8초 일반 공격/방어 링 — [v53] 일시정지 중에는 링·만료 정지 (스킬 안내 ? 자동 일시정지 중 피격 방지 · 재개 시 start += delta 로 이어짐)
+        if (activeQuick && !paused) {
           const elapsed = performance.now() - activeQuick.start;
           const p = Math.min(1, elapsed / activeQuick.dur);
           if (activeQuick.kind === 'DEF' && !activeQuick.isSkillStep) {
@@ -4886,6 +5062,7 @@
         }
         if (groggy) tickGroggy();   // [v41] 그로기 3.0s 카운트다운(일시정지 중에는 tickGroggy 내부에서 멈춤)
         v43TickMonarchFx();   // [v43] 영체화·낙인 5초 만료 + 남은 시간 표시
+        v53TickRoleBuffs();   // [v53] 2번 공깎 · 3번 약점 노출 배지 — 초 문자열이 바뀔 때만 DOM 쓰기 (일시정지 중 멈춤)
         if (!paused && activeSeq && phase === 'SEQ_INPUT') {
           const elapsed = performance.now() - activeSeq.inputStart;
           // [성능 최적화] 매 프레임(60fps) 같은 문자열 textContent 재대입 → 실제로 바뀔 때만 DOM 쓰기
@@ -4949,6 +5126,7 @@
         if (bossHp <= 0) {
           bossHp = 0; phase = 'ENDED';
           clearGroggy();   // [v41] 그로기 도중 승리해도 배너·테두리 즉시 정리
+          v53ClearRoleBuffs();   // [v53] 승리 시 역할 버프/디버프(2번 공깎·3번 약점) 초기화
           cancelStageLoad(); cleanupStagePreloadVideos();
           clearTimers(); clearQte(); stopActionVideo(); updateHud();
           AudioFX.win(); flash('rgba(168,85,247,0.45)');
@@ -4965,6 +5143,7 @@
         if (heroHp <= 0) {
           heroHp = 0; phase = 'ENDED';
           clearGroggy();   // [v41] 패배 시에도 그로기 정리
+          v53ClearRoleBuffs();   // [v53] 패배 시 역할 버프/디버프 초기화
           cancelStageLoad(); cleanupStagePreloadVideos();
           clearTimers(); clearQte(); stopActionVideo(); updateHud();
           rpgOnStageDefeated();   // [v42] 패배 기여 EXP 정산
@@ -5081,7 +5260,7 @@
               safeVibrate([16]);   // [v41] 일반 막기/회피 가벼운 단발 진동
             }
           } else {
-            const bdm = rpgTakeDamage(Math.round(stage.bossDmg * currentDiff.bossDmgMul)); heroHp -= bdm;   // [v42] 카사카 -8% · 석상 첫 피격 -30%
+            const bdm = v53BossDamageToHero(Math.round(stage.bossDmg * currentDiff.bossDmgMul)); heroHp -= bdm;   // [v42] 카사카 -8% · 석상 첫 피격 -30% · [v53] 2번 스킬 '공깎' ×0.75
             combo = 0; misses++;
             heroPose = 'hit'; bossPose = 'atk'; poseTimer = 0.50; triggerMotion('hero', 'hit_heavy', 0.48, '#f43f5e'); triggerMotion('boss', 'atk_quick', 0.46, '#f43f5e'); doCamPunch(1.05, 11, 0.04);
             AudioFX.heavyHit(); shake(); flash('rgba(244,63,94,0.45)');
@@ -5281,12 +5460,21 @@
             const applyBossImpact = () => {
               if (bossImpactDone || phase === 'ENDED') return;
               bossImpactDone = true;
-              const sdm = rpgSkillDamage(skill.dmg);   // [v42] 근력·바란·라칸 치명타
+              // [v53] A안 역할 분담형 — 3번 '약점 노출'은 이번 스킬 피해에 먼저 반영하고 즉시 소모 (3번 스킬 자신은 1.0×)
+              const v53AmpUsed = v53NextSkillAmpActive();
+              const sdm = rpgSkillDamage(skill.dmg, v53AmpUsed ? V53_ROLE_NEXT_AMP_MUL : 1);   // [v42] 근력·바란·라칸 치명타 · [v53] 약점 노출 곱연산
+              if (v53AmpUsed) v53NextSkillAmpUntil = 0;   // [v53] 다음 스킬 1회 피해 +35% → 피해 계산 직후 자동 소모
               bossHp -= sdm.dmg;
               rpgBossHitThisStage = true;
               if (skill.heal) { heroHp = Math.min(heroMaxHp, heroHp + skill.heal); }
               if (skill.drainBossSp) { bossSp = Math.max(0, bossSp - rpgBossDrain(skill.drainBossSp)); }   // [v41] 보스 기력(스태미나) -45 · [v42] 지능·실라드 반영
+              if (skill.refundSp) { heroSp = Math.min(getHeroMaxSp(currentHero), heroSp + skill.refundSp); }   // [v53] 1번 스킬: 적중 후 기력 +12 환급 (최대 기력 상한)
+              if (skill.drainBossCharge) { bossCharge = Math.max(0, bossCharge - skill.drainBossCharge); }   // [v53] 1번 -15 · 5번 -40 보스 스킬 게이지 감소 (0 하한)
+              if (skill.bossAtkDownMs) { v53BossAtkDownUntil = performance.now() + skill.bossAtkDownMs; }   // [v53] 2번 스킬: 6초간 보스 공격력 -25%
+              if (skill.nextSkillAmpMs) { v53NextSkillAmpUntil = performance.now() + skill.nextSkillAmpMs; }   // [v53] 3번 스킬: 6초간 다음 스킬 1회 +35% (자기 피해 계산 뒤 부여)
+              if (v53AmpUsed || skill.bossAtkDownMs || skill.nextSkillAmpMs) v53RenderRoleChips();   // [v53] 배지 즉시 표시 · 소모 즉시 숨김
               if (skill.isMonarchUlt) v43ActivateMonarchFx(skill);   // [v43] 영체화(각성 버프) · 낙인(디버프) 5초 — 필살기 자체 피해 계산 뒤 발동
+              v53RolePopup(skill);   // [v53] 역할 효과 짧은 팝업 (기력+12 · 충전-15% / 보스 공깎 -25% / 약점 노출 +35% / 기력-45 · 캔슬-40%)
               combo += skill.count; bestCombo = Math.max(bestCombo, combo);
               // [웹툰 컷인] 공격은 영상에서 끝났다 — 성진우는 여운 자세로 자연스럽게 idle 복귀 (hero-atk·skill_atk 중복 공격 모션 제거)
               heroPose = 'idle'; heroMot.type = 'idle';
@@ -5385,7 +5573,7 @@
         const applyBossSkillHit = () => {
           if (bossHitDone || phase === 'ENDED') return;
           bossHitDone = true;
-          const bossSkDmg = rpgTakeDamage(skill.dmg);   // [v42] 카사카 -8% · 석상 첫 피격 -30%
+          const bossSkDmg = v53BossDamageToHero(skill.dmg);   // [v42] 카사카 -8% · 석상 첫 피격 -30% · [v53] 2번 스킬 '공깎' ×0.75
           heroHp -= bossSkDmg;
           combo = 0; misses++;
           // ★ 보스 스킬 영상에서 공격이 끝났다 — 중복 공격 모션(boss atk/skill_atk) 없이 bossPose = 'idle' 여운 자세, 성진우 피격만!
@@ -5812,6 +6000,8 @@
           if (activeQuick && activeQuick.perfectAt !== null && activeQuick.perfectAt !== undefined) activeQuick.perfectAt += delta;   // [v41] PERFECT 존 타이밍도 함께 이동
           if (activeSeq && activeSeq.inputStart) activeSeq.inputStart += delta;
           if (groggy) groggy.start += delta;   // [v41] 그로기 남은 시간도 멈췄다 이어짐
+          if (v53BossAtkDownUntil) v53BossAtkDownUntil += delta;   // [v53] 2번 '공깎' 남은 시간도 일시정지 동안 멈춤
+          if (v53NextSkillAmpUntil) v53NextSkillAmpUntil += delta;   // [v53] 3번 '약점 노출' 남은 시간도 일시정지 동안 멈춤
           pauseOverlay.classList.add('hidden');
           pauseBtn.textContent = '⏸️';
           resumeTimers();
@@ -5861,6 +6051,7 @@
         phase = 'IDLE';
         lastResult = null;
         clearGroggy();   // [v41] 홈 복귀 시 그로기 정리
+        v53ClearRoleBuffs();   // [v53] 홈 복귀 시 역할 버프/디버프 초기화
         resetGuardSync();
         baekBeastReset();   // [v49] 홈 복귀 시 백윤호 마수화 변신 상태 초기화
         pickRandomMenuBg();
@@ -5876,6 +6067,12 @@
       bindTap(document.getElementById('resumeBtn'), () => { AudioFX.phoneTap(); setPaused(false); });
       bindTap(document.getElementById('pauseHomeBtn'), () => { AudioFX.phoneTap(); goHome(); });
       bindTap(document.getElementById('homeBtn'), () => { AudioFX.phoneTap(); goHome(); });
+      // [v53] 스킬 안내 ? 버튼 · ✕ · 닫기 · 바깥 탭 · 초기화면(성장 모달 하단) 버튼
+      bindTap(document.getElementById('skillInfoBtn'), () => { skillInfoOpen(); });
+      bindTap(document.getElementById('skillInfoClose'), () => { skillInfoClose(); });
+      bindTap(document.getElementById('skillInfoOk'), () => { skillInfoClose(); });
+      bindTap(document.getElementById('skillInfoModal'), (e) => { if (!e || !e.target || e.target === document.getElementById('skillInfoModal')) skillInfoClose(); });
+      bindTap(document.getElementById('rpgSkillInfoBtn'), () => { rpgCloseModal(); skillInfoOpen(); });
       bindTap(document.getElementById('startBtn'), () => { AudioFX.phoneTap(); startStage(0); });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && !paused && startOverlay.classList.contains('hidden') && resultOverlay.classList.contains('hidden')) {
@@ -5889,6 +6086,7 @@
         releaseVideoPreloadsKeep(stageHeroVideoKeys());   // [v50] 결과 화면 → 초기화면: 보스 영상 blob 즉시 해제 (현재 영웅만 상주)
         lastResult = null;
         clearGroggy();   // [v41] 결과 화면 → 초기화면 시 그로기 정리
+        v53ClearRoleBuffs();   // [v53] 결과 화면 → 초기화면: 역할 버프/디버프 초기화
         resetGuardSync();
         resultOverlay.classList.add('hidden');
         startOverlay.classList.remove('hidden'); document.getElementById('gameRoot').classList.add('menu-active'); resumeStartBg(); resize();
@@ -6108,6 +6306,191 @@
         if (txt) txt.textContent = type === 'brand' ? t('낙인!') : (type === 'feralBurst' ? t('야성 폭발!') : t('영체화!'));
         const timeEl = document.getElementById('monarchFxChipTime');
         if (timeEl) timeEl.textContent = (Math.ceil(Math.max(0, v43MonarchFx.until - performance.now()) / 100) / 10).toFixed(1) + 's';
+      }
+      // ============================================================
+      // [v53] A안 역할 분담형 스킬 리워크 — 성진우·차해인·백윤호 3영웅 공통 1·2·3·5번 고유 실전 효과
+      //   · 1번(index 0): 적중 후 기력 +12 환급(최대 기력 상한) · 보스 스킬 게이지 -15 (0 하한)
+      //   · 2번(index 1): 6초간 보스 공격력 -25% (보스→영웅 모든 피해 경로 ×0.75)
+      //   · 3번(index 2): 6초간 '약점 노출' — 다음 영웅 스킬 1회 피해 +35%(곱연산) 후 자동 소모 · 자기 자신은 1.0×
+      //   · 5번(index 4): 기존 보스 기력 -45 유지 + 보스 스킬 게이지 -40 (필살기 캔슬)
+      //   · 마감 시각(until)은 performance.now() 기준 — 일시정지 재개 시 delta 만큼 함께 밀어 남은 시간 정지
+      //   · 전투 루프 추가 비용: 숫자 2개 시간 비교 + 초 문자열이 바뀔 때만 DOM 쓰기
+      // ============================================================
+      const V53_ROLE_ATK_DOWN_MS = 6000, V53_ROLE_ATK_DOWN_MUL = 0.75;
+      const V53_ROLE_NEXT_AMP_MS = 6000, V53_ROLE_NEXT_AMP_MUL = 1.35;
+      let v53BossAtkDownUntil = 0;   // [v53] 2번 스킬 — 보스 공격력 -25% 마감 시각 (0 = 비활성)
+      let v53NextSkillAmpUntil = 0;  // [v53] 3번 스킬 — 다음 스킬 +35% 마감 시각 (0 = 비활성)
+      function v53BossAtkDownActive() { return v53BossAtkDownUntil > 0 && performance.now() < v53BossAtkDownUntil; }
+      function v53NextSkillAmpActive() { return v53NextSkillAmpUntil > 0 && performance.now() < v53NextSkillAmpUntil; }
+      // [v53] 보스→영웅 피해 공통 경로: rpgTakeDamage(카사카·석상·보호막) 뒤 2번 스킬 공깎 ×0.75 (최소 1)
+      function v53BossDamageToHero(base) {
+        const d = rpgTakeDamage(base);
+        if (!v53BossAtkDownActive()) return d;
+        return Math.max(1, Math.round(d * V53_ROLE_ATK_DOWN_MUL));
+      }
+      function v53RolePopup(skill) {
+        if (!skill || !skill.rolePopKo) return;
+        const col = skill.refundSp ? '#22d3ee' : (skill.bossAtkDownMs ? '#38bdf8' : (skill.nextSkillAmpMs ? '#c084fc' : '#f472b6'));
+        sfx(tl(skill.rolePopKo, skill.rolePopEn), col, 68, 50, 'role-pop');
+      }
+      // [v53] 스테이지 전환 · 홈 복귀 · 승리/패배 시 역할 버프/디버프 초기화
+      function v53ClearRoleBuffs() {
+        v53BossAtkDownUntil = 0;
+        v53NextSkillAmpUntil = 0;
+        v53RenderRoleChips();
+      }
+      // [v53] 전투 구석 배지 — 활성 중 표시 · 만료 시 자동 숨김 · 상태가 바뀔 때만 classList.toggle
+      function v53RenderRoleChips() {
+        const now = performance.now();
+        const atkOn = v53BossAtkDownUntil > 0 && now < v53BossAtkDownUntil;
+        const ampOn = v53NextSkillAmpUntil > 0 && now < v53NextSkillAmpUntil;
+        const aChip = document.getElementById('v53AtkDownChip');
+        if (aChip) {
+          if (aChip.classList.contains('hidden') === atkOn) aChip.classList.toggle('hidden', !atkOn);
+          if (atkOn) {
+            const aTxt = t('공깎 -25%');
+            const tx = document.getElementById('v53AtkDownTxt');
+            if (tx && tx.textContent !== aTxt) tx.textContent = aTxt;
+            const tm = document.getElementById('v53AtkDownTime');
+            const sec = (Math.ceil((v53BossAtkDownUntil - now) / 100) / 10).toFixed(1) + 's';
+            if (tm && tm.textContent !== sec) tm.textContent = sec;
+          }
+        }
+        const nChip = document.getElementById('v53AmpChip');
+        if (nChip) {
+          if (nChip.classList.contains('hidden') === ampOn) nChip.classList.toggle('hidden', !ampOn);
+          if (ampOn) {
+            const nTxt = t('약점 +35%');
+            const tx = document.getElementById('v53AmpTxt');
+            if (tx && tx.textContent !== nTxt) tx.textContent = nTxt;
+            const tm = document.getElementById('v53AmpTime');
+            const sec = (Math.ceil((v53NextSkillAmpUntil - now) / 100) / 10).toFixed(1) + 's';
+            if (tm && tm.textContent !== sec) tm.textContent = sec;
+          }
+        }
+      }
+      // [v53] 프레임 틱 — 일시정지 중 멈춤 · 초(0.1s) 문자열이 바뀔 때만 시간 텍스트 갱신 · 만료 시 1회 숨김
+      function v53TickRoleBuffs() {
+        if (paused) return;
+        if (!v53BossAtkDownUntil && !v53NextSkillAmpUntil) return;
+        const now = performance.now();
+        let needRender = false;
+        if (v53BossAtkDownUntil) {
+          if (now >= v53BossAtkDownUntil) { v53BossAtkDownUntil = 0; needRender = true; }
+          else {
+            const tm = document.getElementById('v53AtkDownTime');
+            const sec = (Math.ceil((v53BossAtkDownUntil - now) / 100) / 10).toFixed(1) + 's';
+            if (tm && tm.textContent !== sec) tm.textContent = sec;
+          }
+        }
+        if (v53NextSkillAmpUntil) {
+          if (now >= v53NextSkillAmpUntil) { v53NextSkillAmpUntil = 0; needRender = true; }
+          else {
+            const tm = document.getElementById('v53AmpTime');
+            const sec = (Math.ceil((v53NextSkillAmpUntil - now) / 100) / 10).toFixed(1) + 's';
+            if (tm && tm.textContent !== sec) tm.textContent = sec;
+          }
+        }
+        if (needRender) v53RenderRoleChips();
+      }
+      // ============================================================
+      // [v53] 스킬 안내 ? 버튼(#skillInfoBtn) + 모달(#skillInfoModal) — 플레이어가 1~7번 스킬 효과와
+      //   '보스 스킬 게이지'(충전 방해·필살기 캔슬) 의미를 쉽게 알 수 있게 한다.
+      //   · 전투 중 ? 탭 → 자동 일시정지(setPaused(true)) → 닫으면 자동 재개 (이미 일시정지였으면 그대로 유지)
+      //   · 초기화면: 성장 모달(#rpgModal) 하단 '? 스킬 안내' 버튼(#rpgSkillInfoBtn)으로도 열림
+      //   · 현재 선택된 영웅(성진우·차해인·백윤호) 기준 · KO/EN 자동 전환 · 바깥 탭/✕/닫기로 닫힘
+      // ============================================================
+      const V53_SKILL_DESC_KO = [
+        '기력 +12 환급 & 보스 스킬 게이지 -15% (보스 필살기 늦추기)',
+        '6초간 보스 공격력 -25% (보스의 모든 공격 피해 감소)',
+        '6초간 다음 스킬 1회 피해 +35% (6·7번 전에 쓰면 폭딜!)',
+        '체력 +28 회복',
+        '보스 기력 -45 (그로기 유도) + 보스 스킬 게이지 -40% (필살기 캔슬)',
+        '가장 강한 기본 스킬 (한 방 폭딜)'
+      ];
+      const V53_SKILL_DESC_EN = [
+        'Energy +12 refund & Boss Skill Gauge -15% (delays the boss ultimate)',
+        '6s: Boss ATK -25% (reduces all boss attack damage)',
+        '6s: next skill deals +35% damage once (use before #6/#7 for burst!)',
+        'Heals +28 HP',
+        'Boss energy -45 (induces Groggy) + Boss Skill Gauge -40% (cancels the ultimate)',
+        'Strongest basic skill (single-hit burst)'
+      ];
+      const V53_ULT_DESC = {
+        jinwoo: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 모든 공격·스킬 피해 +25% & 치명타 +40% (각성)', en: 'Shadow Monarch (Lv.30+) ultimate · 5s: all attacks & skills +25% damage & +40% crit (Awakening)' },
+        chaein: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 낙인: 보스가 받는 피해 +25% & 치명타 +30%', en: 'Shadow Monarch (Lv.30+) ultimate · 5s Branded: boss takes +25% damage & +30% crit' },
+        baek: { ko: '그림자 군주(Lv.30+) 전용 필살기 · 5초간 야성 폭발: 치명타 +35% & 피해 +25%', en: 'Shadow Monarch (Lv.30+) ultimate · 5s Feral Burst: +35% crit & +25% damage' }
+      };
+      const V53_INFO_NOTE_KO = '보스 스킬 게이지는 보스가 공격할 때마다 차며, 100%가 되면 보스 스킬이 발동됩니다.';
+      const V53_INFO_NOTE_EN = 'The Boss Skill Gauge fills each time the boss acts; at 100% the boss unleashes a skill.';
+      let skillInfoAutoResumed = false;   // [v53] ? 로 자동 일시정지했을 때만 닫을 때 자동 재개
+      function skillInfoOpen() {
+        const m = document.getElementById('skillInfoModal');
+        if (!m) return;
+        const inBattle = startOverlay.classList.contains('hidden') && resultOverlay.classList.contains('hidden') && phase !== 'ENDED';
+        skillInfoAutoResumed = false;
+        if (inBattle && !paused) {
+          setPaused(true);
+          if (paused) skillInfoAutoResumed = true;   // setPaused 가 실제로 일시정지한 경우에만 재개 예약
+        }
+        skillInfoApplyLang();
+        m.classList.remove('hidden');
+        try { AudioFX.phoneTap(); } catch (_) {}
+      }
+      function skillInfoClose() {
+        const m = document.getElementById('skillInfoModal');
+        if (m) m.classList.add('hidden');
+        if (skillInfoAutoResumed) {
+          skillInfoAutoResumed = false;
+          if (paused) setPaused(false);
+        }
+        try { AudioFX.phoneTap(); } catch (_) {}
+      }
+      // 현재 영웅 1~7번 스킬 목록 렌더 (이름 · 기력 · 피해 · 역할 꼬리표 · 쉬운 설명)
+      function renderSkillInfo() {
+        const list = document.getElementById('skillInfoList');
+        if (!list) return;
+        const hid = heroDef().id;
+        const en = lang === 'en';
+        const h = heroDef();
+        const skills = activeHeroSkills();
+        let out = '';
+        skills.forEach((sk, i) => {
+          const nm = en ? h.btnEn[i] : h.btnKo[i];
+          const role = v53RoleTagOf(hid, i);
+          const cost = (en ? 'Energy ' : '기력 ') + sk.cost;
+          const dmg = (en ? 'DMG ' : '피해 ') + sk.dmg;
+          const lockedUlt = i === 6 && !monarchUltUnlocked(hid);
+          let desc;
+          if (i === 6) {
+            const u = V53_ULT_DESC[hid] || V53_ULT_DESC.jinwoo;
+            desc = (lockedUlt ? '🔒 ' : '') + (en ? u.en : u.ko) + (lockedUlt ? (en ? ' · unlocks at Lv.30+' : ' · Lv.30+ 해금') : '');
+          } else {
+            desc = en ? V53_SKILL_DESC_EN[i] : V53_SKILL_DESC_KO[i];
+          }
+          out += `<div class="ski-row ski-row-${i}${lockedUlt ? ' locked' : ''}">`
+            + `<div class="ski-row-top"><span class="ski-num">${i + 1}</span><span class="ski-name">${nm}</span>`
+            + `<span class="ski-meta ski-cost">${cost}</span><span class="ski-meta ski-dmg">${dmg}</span>`
+            + `<span class="sk-role sk-role-${i}">${role}</span></div>`
+            + `<div class="ski-desc">${desc}</div></div>`;
+        });
+        list.innerHTML = out;
+      }
+      // 모달 정적 문구 + 버튼 aria/title + 목록 재렌더 — applyLanguage() 끝과 skillInfoOpen() 에서 호출
+      function skillInfoApplyLang() {
+        const en = lang === 'en';
+        const setT = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setT('skillInfoTitle', en ? 'Skill Guide' : '스킬 안내');
+        setT('skillInfoNote', en ? V53_INFO_NOTE_EN : V53_INFO_NOTE_KO);
+        setT('skillInfoOk', en ? 'Close' : '닫기');
+        setT('rpgSkillInfoBtn', en ? '? Skill Guide' : '? 스킬 안내');
+        const btn = document.getElementById('skillInfoBtn');
+        if (btn) { try { if (btn.setAttribute) { btn.setAttribute('aria-label', en ? 'Skill Guide' : '스킬 안내'); btn.setAttribute('title', en ? 'Skill Guide' : '스킬 안내'); } } catch (_) {} }
+        const cls = document.getElementById('skillInfoClose');
+        if (cls) { try { if (cls.setAttribute) cls.setAttribute('aria-label', en ? 'Close' : '닫기'); } catch (_) {} }
+        const hh = document.getElementById('skillInfoHero');
+        if (hh) hh.textContent = t(heroDef().nameKey);
+        renderSkillInfo();
       }
       // ============================================================
       // [v42] 성장형 RPG — 영웅별 레벨/EXP/스탯(4종 + 설명 팝업) · 보스 그림자 추출·장착
@@ -6444,9 +6827,9 @@
         if (v43Crit > 0 && Math.random() < v43Crit) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
         return { dmg: dmg, crit: crit };
       }
-      function rpgSkillDamage(base) {
+      function rpgSkillDamage(base, extraMul) {
         const b = heroBuild || rpgBuildFor(currentHero);
-        let dmg = Math.max(1, Math.round(base * b.skillMul * v43DamageMul()));   // [v43] 영체화·낙인 피해 +25%
+        let dmg = Math.max(1, Math.round(base * b.skillMul * v43DamageMul() * (extraMul || 1)));   // [v43] 영체화·낙인 피해 +25% · [v53] 약점 노출(×1.35) 곱연산
         let crit = false;
         const v43Crit = b.critChance + v43CritBonus();
         if (v43Crit > 0 && Math.random() < v43Crit) { crit = true; dmg = Math.max(1, Math.round(dmg * 1.5)); }
@@ -6487,6 +6870,7 @@
         if (rpgModalOpen) rpgCloseModal();
         if (rpgExpAnimTimer !== null) { clearTimeout(rpgExpAnimTimer); rpgExpAnimTimer = null; }
         v43ResetMonarchFx();   // [v43] 이전 스테이지의 영체화·낙인 5초 효과 초기화
+        v53ClearRoleBuffs();   // [v53] 이전 스테이지의 역할 버프/디버프(2번 공깎·3번 약점) 초기화
         heroBuild = rpgBuildFor(currentHero);
         heroMaxHp = Math.max(1, stage.heroHp + heroBuild.hpBonus);
         rpgBossHitThisStage = false;
@@ -6594,6 +6978,7 @@
         if (sb) sb.classList.toggle('hidden', !(rpgShieldActive && heroBuild && heroBuild.shield));
         rpgSetText('shieldBadgeTxt', rpgT('보호막', 'Shield'));
         v43RenderMonarchChip();   // [v43] 영체화! / 낙인! 버프·디버프 칩
+        v53RenderRoleChips();     // [v53] 2번 공깎 · 3번 약점 노출 배지 (KO/EN 전환 포함)
       }
 
       // ---------- 스탯·그림자 모달 ----------
