@@ -6605,7 +6605,7 @@
       const RPG_MAX_LEVEL = 50;
       const RPG_POINTS_PER_LEVEL = 2;     // 레벨 +1 당 스탯 포인트 +2 (묵직한 노가다 템포)
       // [v45] 난이도별 EXP 배수 소폭 상향 (기존 1.0 / 1.25 / 1.6 / 2.1 → 1.0 / 1.35 / 1.75 / 2.4) — reqExp 곡선·스탯 상승폭·그림자 패시브는 그대로
-      const RPG_DIFF_EXP = { easy: 0.8, normal: 1.5, hard: 2.6, monarch: 4.2 };   // [v49] 난이도별 균형형(안A) EXP 개편 — 쉬움 라칸 48 < 헬 석상 101 (역전 해소)
+      const RPG_DIFF_EXP = { easy: 1.6, normal: 3.0, hard: 5.2, monarch: 8.4 };   // [v58] 전체 경험치 2배 — [v49] 균형형(안A) 배율(0.8/1.5/2.6/4.2)을 그대로 ×2 (스테이지1~10: 쉬움 38~96 · 보통 72~180 · 어려움 125~312 · 군주 202~504)
       const RPG_RANKS = [
         { key: 'E',       min: 1,  max: 2,  ko: 'E급',        en: 'E-Rank' },
         { key: 'D',       min: 3,  max: 5,  ko: 'D급',        en: 'D-Rank' },
@@ -6713,7 +6713,7 @@
       // ---------- [v56] 보스 도장 깨기 순회 보너스 (보스 목록·목표·보너스 전부 STAGES 동적 계산) ----------
       //   · 영웅별 독립: heroes[id].tourStamps(현재 바퀴 도장) · tourCount(누적 완주)
       //   · 보스가 추가/삭제/순서 변경돼도 동작: 목표 수 = STAGES.length · 완주 = 모든 STAGES id 가 도장에 있을 때
-      //   · 완주 보너스 = (최고 보스만 total 번 잡았을 때 × 1.25) − (전 보스 1바퀴 합계) → 항상 최고 보스 반복보다 +25% 더
+      //   · 완주 보너스 = (최고 보스만 total 번 잡았을 때 × 1.5) − (전 보스 1바퀴 합계) → 항상 최고 보스 반복보다 +50% 더   // [v58] 1.25 → 1.5
       function rpgTourBossIds() { return STAGES.map((s) => s.id); }
       function rpgTourTotal() { return rpgTourBossIds().length; }
       // 저장된 도장 중 지금 STAGES 에 없는 보스 id 는 자동 무시 (삭제/교체 안전 · STAGES 순서로 정렬)
@@ -6728,14 +6728,14 @@
         const stamps = rpgTourValidStamps(h);
         return { stamps: stamps, done: stamps.length, total: total, tourCount: rpgClampInt(h.tourCount, 0, 999999, 0) };
       }
-      // 완주 보너스 EXP (난이도별 · 현재 STAGES 기준): round10(max(클리어 EXP) × total × 1.25 − Σ클리어 EXP), 최소 10
+      // 완주 보너스 EXP (난이도별 · 현재 STAGES 기준): round10(max(클리어 EXP) × total × 1.5 − Σ클리어 EXP), 최소 10   // [v58] +25% → +50%
       function rpgTourBonusExp(diffKey) {
         const total = STAGES.length;
         if (total <= 0) return 0;
         const exps = STAGES.map((s, i) => rpgClearExp(i, diffKey));
         const sumAll = exps.reduce((a, b) => a + b, 0);
         const maxExp = Math.max.apply(null, exps);
-        return Math.max(10, Math.round((maxExp * total * 1.25 - sumAll) / 10) * 10);
+        return Math.max(10, Math.round((maxExp * total * 1.5 - sumAll) / 10) * 10);   // [v58] 도장 깨기 완주 보너스 배수 1.25 → 1.5 (+50%)
       }
       // 승리 1회 정산: 현재 보스 도장 1개(중복 없음 · 난이도 무관) → 모든 STAGES id 가 찍히면 완주(보너스 EXP · tourCount+1 · 도장 초기화)
       function rpgTourStampOnClear(heroId, bossId, diffKey) {
