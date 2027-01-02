@@ -94,6 +94,7 @@
       background: #060912; border: 2px solid rgba(56,189,248,0.35);
       border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,0.85);
       clip-path: inset(0);   /* [v32] 모바일 GPU 합성(mix-blend-mode·will-change)에서도 영상이 1px도 밖으로 새지 않게 이중 잠금 */
+      touch-action: none; -webkit-tap-highlight-color: transparent;   /* [v59] 그로기 연타 씹힘 0 — 전투화면 터치 제스처(더블탭 확대·스크롤·풀투리프레시) 차단 + 탭 하이라이트 제거 */
     }
     #battleCanvas { display: block; width: 100%; height: 100%; margin: 0 auto; touch-action: none; transition: opacity 0.14s ease; }
     /* ===== [웹툰 컷인] 스킬 영상 = 전투화면(#stagePanel) 안 가득 Webtoon Cut-In BC-2 (screen 100% · dim 0.25 · 테두리 0 · 페더 페이드) ===== */
@@ -1108,6 +1109,9 @@
       border-color: #facc15;
       box-shadow: inset 0 0 0 2px rgba(250,204,21,0.9), inset 0 0 42px rgba(250,204,21,0.28);
     }
+    /* [v59] 그로기 활성 중에만(body.groggy-active) 전투 루트·상단 HUD·스킬바까지 터치 제스처 차단
+       — 초기화면(.menu-active)·모달 등 일반 스크롤 화면에는 적용하지 않는다 (그로기 시작 시 추가 · 종료/정리 시 제거) */
+    body.groggy-active, body.groggy-active #gameRoot, body.groggy-active #topHud, body.groggy-active #skillBar { touch-action: none; }
     /* [v52] 이중 흔들림 제거: #battleCanvas 상시 CSS 셰이크(groggyBossShake) 삭제
        → 그로기 떨림은 stageTremor('groggyTick') 스로틀(80ms) 단일 rAF 만 사용 (합성 레이어 충돌 0) */
     html[lang="en"] #groggyBanner { font-size: clamp(22px, 6.4vw, 46px); letter-spacing: 0.02em; }
@@ -5715,6 +5719,7 @@
         const el = groggyEls();
         if (el.layer) el.layer.classList.add('hidden');
         if (stagePanel) stagePanel.classList.remove('groggy');
+        if (document.body && document.body.classList) document.body.classList.remove('groggy-active');   // [v59] 그로기 종료/정리 시 터치 차단 해제
       }
       function clearGroggy() {
         const wasActive = !!groggy;   // [v52] 실제 그로기 활성 중일 때만 진동 큐 취소 (일반 화면 전환·홈 복귀에서는 호출 안 함)
@@ -5760,6 +5765,7 @@
         if (el.layer) el.layer.classList.remove('hidden');
         if (stagePanel) {
           stagePanel.classList.add('groggy');
+          if (document.body && document.body.classList) document.body.classList.add('groggy-active');   // [v59] 그로기 중 전투 루트까지 터치 제스처 차단
           if (stagePanel.style.willChange !== 'transform') stagePanel.style.willChange = 'transform';   // [v52] 그로기 동안 1회만 켜고 종료 시 stopStageTremor 로 끔
         }
         stageTremorLastGroggyAt = -1e9;               // [v52] 첫 탭은 즉시 떨림
@@ -5796,10 +5802,50 @@
         phase = 'WAIT';
         schedule(nextTurn, GROGGY_AFTER_MS);
       }
-      function onGroggyPointerDown(e) {
-        if (!groggy || paused) return;
+      // [v59] 그로기 연타 입력 — document 캡처로 전투화면·상단 HP바·하단 스킬 버튼(.skill-btn) 어디를 눌러도 1탭 = 정확히 1타
+      //   · 제외(UI 보호): 일시정지/홈/음소거/? 안내 등 실제 UI 버튼과 오버레이·모달 위 터치는 그대로 UI 가 받는다
+      //   · 하단 스킬 버튼(.skill-btn)은 그로기 중 phase==='WAIT' + 스킬 핸들러의 groggy 가드로 발동되지 않으므로 연타로 허용
+      //   · pointerdown(캡처) = 카운트 단일 경로 · touchstart(캡처, passive:false) = preventDefault(더블탭 확대·스크롤·풀투리프레시·호환 마우스 차단)
+      //     + PointerEvent 미지원/단독 touchstart 합성 환경만 카운트 (120ms 윈도우로 같은 터치의 pointerdown 과 중복 0)
+      //   · 멀티터치: 손가락마다 별도 pointerdown 이 오므로 스로틀 없이 각각 정확히 1타
+      const GROGGY_UI_GUARD = '#pauseOverlay, #resultOverlay, #startOverlay, #rpgModal, #skillInfoModal, #pcKeysModal, #baekUnlockPopup, #pauseBtn, #homeBtn, #muteBtn, #skillInfoBtn, #resumeBtn, #pauseHomeBtn';
+      const GROGGY_TAP_DEDUPE_MS = 120;
+      let groggyLastTapSrc = '', groggyLastTapAt = -1e9;
+      const groggyHandledEvents = (typeof WeakSet === 'function') ? new WeakSet() : null;
+      function groggyTapActive() {
+        return !!(groggy && !paused && phase !== 'ENDED');
+      }
+      function groggyTapExcluded(e) {
         const tgt = e && e.target;
-        if (tgt && typeof tgt.closest === 'function' && tgt.closest('button')) return;   // 일시정지·재개 등 UI 버튼 제외
+        if (!tgt || typeof tgt.closest !== 'function') return false;
+        if (tgt.closest(GROGGY_UI_GUARD)) return true;   // 일시정지 오버레이·결과/초기화면·성장/스킬안내/단축키 모달·해금 팝업
+        const btn = tgt.closest('button');
+        return !!(btn && !(btn.classList && btn.classList.contains('skill-btn')));   // UI 버튼 제외 · 하단 스킬 버튼(.skill-btn)만 연타 허용
+      }
+      function groggyCountPointerDown(e) {
+        if (!groggyTapActive()) return false;
+        if (e && typeof e.button === 'number' && e.button !== 0) return false;   // 우클릭·보조 버튼 제외
+        if (groggyTapExcluded(e)) return false;
+        if (e && e.cancelable !== false && typeof e.preventDefault === 'function') e.preventDefault();
+        const now = performance.now();
+        if (groggyLastTapSrc === 'touch' && (now - groggyLastTapAt) < GROGGY_TAP_DEDUPE_MS) return false;   // 같은 터치의 touchstart 카운트와 중복 0
+        groggyLastTapSrc = 'pointer'; groggyLastTapAt = now;
+        registerGroggyTap();
+        return true;
+      }
+      function onGroggyPointerDown(e) {
+        if (e && groggyHandledEvents && groggyHandledEvents.has(e)) return;   // document 캡처에서 이미 처리 (버블 단계 중복 0)
+        if (groggyCountPointerDown(e)) {
+          try { if (e && groggyHandledEvents) groggyHandledEvents.add(e); } catch (_) {}
+        }
+      }
+      function onGroggyTouchStart(e) {
+        if (!groggyTapActive()) return;
+        if (groggyTapExcluded(e)) return;
+        if (e && e.cancelable !== false && typeof e.preventDefault === 'function') e.preventDefault();   // 더블탭 확대·스크롤·풀투리프레시·호환 마우스 이벤트 차단
+        const now = performance.now();
+        if (groggyLastTapSrc === 'pointer' && (now - groggyLastTapAt) < GROGGY_TAP_DEDUPE_MS) return;   // 바로 앞 pointerdown 이 이미 1타로 카운트 (중복 0)
+        groggyLastTapSrc = 'touch'; groggyLastTapAt = now;
         registerGroggyTap();
       }
       function registerGroggyTap() {
@@ -6167,7 +6213,11 @@
         try { bgmEl.pause(); bgmEl.currentTime = 0; } catch (_) {}
       }
 
-      stagePanel.addEventListener('pointerdown', onGroggyPointerDown);   // [v41] 그로기 중 전투화면 어디든 연타
+      // [v59] 그로기 연타 — document 캡처(전투화면·상단 HP바·하단 스킬 버튼까지 전 영역 · 1탭=1타 · 멀티터치 각 1타)
+      //        + stagePanel 버블 리스너는 폴백(캡처 미지원/직접 디스패치 호환 — 캡처에서 처리한 이벤트는 WeakSet 으로 중복 0)
+      document.addEventListener('pointerdown', onGroggyPointerDown, true);
+      document.addEventListener('touchstart', onGroggyTouchStart, { passive: false, capture: true });
+      stagePanel.addEventListener('pointerdown', onGroggyPointerDown);
       bindTap(pauseBtn, () => { AudioFX.phoneTap(); setPaused(!paused); });
       bindTap(document.getElementById('resumeBtn'), () => { AudioFX.phoneTap(); setPaused(false); });
       bindTap(document.getElementById('pauseHomeBtn'), () => { AudioFX.phoneTap(); goHome(); });
