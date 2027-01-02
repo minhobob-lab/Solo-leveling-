@@ -1440,27 +1440,30 @@
     /* 60fps: 키프레임/트랜지션은 transform·opacity 위주 (무거운 캔버스 필터·그림자 효과 추가 0) */
     /* 1) 최대 기력 150 표시(세 자리 숫자) 줄바꿈 방지 */
     #heroSpText { white-space: nowrap; }
-    /* 2) 7번째 전용 필살기 버튼 — 세로: 스킬창 맨 위 1줄 풀폭 / 가로: 하단 1줄 풀폭.
+    /* 2) 7번째 전용 필살기 버튼 — [v61] 세로: 스킬창 맨 아래(6개 버튼 뒤 마지막 줄) 1줄 풀폭 · 대형 / 가로: 하단 1줄 풀폭 · 확대.
           Lv.30 미만은 .hidden(display:none !important) → 기존 6개 버튼 레이아웃 100% 그대로! */
     #skBtn6, .skill-btn.monarch-ult {
       grid-column: 1 / -1;
-      display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 8px; border-radius: 11px;
-      border: 2px solid rgba(250, 204, 21, 0.92);
+      order: 10;                        /* [v61] 세로 모드 스킬창 맨 아래(마지막 줄) 고정 */
+      min-height: 60px;                 /* [v61] 엄지로 누르기 쉽게 두툼하게 대형화 */
+      display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; row-gap: 4px;
+      padding: 14px 14px; border-radius: 13px;
+      border: 2.5px solid rgba(250, 204, 21, 0.92);
       background: linear-gradient(90deg, rgba(59, 7, 100, 0.96) 0%, rgba(88, 28, 135, 0.96) 38%, rgba(66, 32, 6, 0.96) 100%);
       color: #fef9c3;
       box-shadow: 0 0 14px rgba(250, 204, 21, 0.42), inset 0 0 12px rgba(168, 85, 247, 0.42);
     }
     .skill-btn.monarch-ult .sk-ult-tag {
-      flex: 0 0 auto; padding: 1px 6px; border-radius: 999px;
+      flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
       background: linear-gradient(180deg, #fde047, #f59e0b); color: #1c1917;
-      font-size: 8.5px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.3; white-space: nowrap;
+      font-size: 10px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.3; white-space: nowrap;
     }
     .skill-btn.monarch-ult .sk-name {
-      flex: 0 0 auto; font-size: 13px; font-weight: 900; color: #fef9c3;
+      flex: 0 0 auto; font-size: 16px; font-weight: 900; color: #fef9c3;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 8px rgba(250, 204, 21, 0.75); line-height: 1.15; white-space: nowrap;
     }
-    .skill-btn.monarch-ult .skill-cost { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: #fcd34d; }
+    .skill-btn.monarch-ult .skill-cost { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: #fcd34d; }
+    .skill-btn.monarch-ult .sk-role { font-size: 10px; padding: 0 7px; }
     .skill-btn.monarch-ult.ready {
       position: relative; overflow: hidden;
       border-color: #fde047; color: #ffffff;
@@ -1478,17 +1481,19 @@
     }
     .skill-btn.monarch-ult.ready > * { position: relative; z-index: 1; }
     @keyframes v43UltGlow { 0% { opacity: 0.3; } 100% { opacity: 0.9; } }
-    html[lang="en"] .skill-btn.monarch-ult .sk-ult-tag { font-size: 7.5px; letter-spacing: 0; }
-    html[lang="en"] .skill-btn.monarch-ult .sk-name { font-size: 11px; letter-spacing: -0.01em; }
+    html[lang="en"] .skill-btn.monarch-ult .sk-ult-tag { font-size: 9px; letter-spacing: 0; }
+    html[lang="en"] .skill-btn.monarch-ult .sk-name { font-size: 14px; letter-spacing: -0.01em; }
     @media (orientation: landscape) and (max-height: 540px) {
       #skBtn6 {
-        grid-column: 1 / 4 !important; grid-row: 5; width: 100%; height: 30px; min-height: 0;
-        padding: 2px 8px !important; flex-direction: row !important; gap: 6px !important; border-radius: 8px !important;
+        grid-column: 1 / 4 !important; grid-row: 5; width: 100%; height: 44px; min-height: 0;
+        padding: 5px 10px !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 8px !important; border-radius: 10px !important;
+        border-width: 2px !important;
       }
-      #skBtn6 .sk-name { font-size: 11.5px !important; }
-      #skBtn6 .sk-ult-tag { font-size: 7.5px; padding: 0 5px; }
-      #skBtn6 .skill-cost { font-size: 9px !important; }
-      html[lang="en"] #skBtn6 .sk-name { font-size: 10px !important; }
+      #skBtn6 .sk-name { font-size: 14.5px !important; }
+      #skBtn6 .sk-ult-tag { font-size: 9px !important; padding: 1px 6px !important; }
+      #skBtn6 .skill-cost { font-size: 11.5px !important; }
+      #skBtn6 .sk-role { font-size: 9px !important; padding: 0 5px !important; }
+      html[lang="en"] #skBtn6 .sk-name { font-size: 13px !important; }
     }
     /* 3) 전투 구석 버프/디버프 칩 — 영체화!(각성) / 낙인!(보스) */
     .monarch-fx-chip {
@@ -2041,14 +2046,14 @@
 
     <!-- HERO 3 SKILLS -->
     <div id="skillBar">
-      <!-- [v43] 그림자 군주(Lv.30+) 전용 7번째 필살기 — Lv.30 미만은 .hidden(기존 6개 버튼 레이아웃 100% 그대로) -->
-      <button type="button" class="skill-btn monarch-ult hidden" id="skBtn6" data-sk="6"><span class="sk-ult-tag">그림자 군주 필살기</span><span class="sk-name">영체화 (6)</span><span class="skill-cost">기력 130</span></button>
       <button type="button" class="skill-btn" id="skBtn0" data-sk="0"><span class="sk-name">질주 찌르기 (3)</span><span class="skill-cost">기력 30</span></button>
       <button type="button" class="skill-btn" id="skBtn1" data-sk="1"><span class="sk-name">지배자의 손길 (4)</span><span class="skill-cost">기력 50</span></button>
       <button type="button" class="skill-btn" id="skBtn2" data-sk="2"><span class="sk-name">연속 단검 투척 (4)</span><span class="skill-cost">기력 65</span></button>
       <button type="button" class="skill-btn" id="skBtn3" data-sk="3"><span class="sk-name">그림자 교환 (4·회복)</span><span class="skill-cost">기력 75</span></button>
       <button type="button" class="skill-btn" id="skBtn4" data-sk="4"><span class="sk-name">용의 공포 (5)</span><span class="skill-cost">기력 90</span></button>
       <button type="button" class="skill-btn" id="skBtn5" data-sk="5"><span class="sk-name">일어나라! (5)</span><span class="skill-cost">기력 100</span></button>
+      <!-- [v61] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 6개 버튼 뒤(스킬창 맨 아래) 마지막 줄 배치 · Lv.30 미만은 .hidden(기존 6개 버튼 레이아웃 100% 그대로) -->
+      <button type="button" class="skill-btn monarch-ult hidden" id="skBtn6" data-sk="6"><span class="sk-ult-tag">그림자 군주 필살기</span><span class="sk-name">영체화 (6)</span><span class="skill-cost">기력 130</span></button>
     </div>
 
     <!-- FOOTER -->
