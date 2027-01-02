@@ -1641,9 +1641,9 @@
         <div id="shieldBadge" class="shield-badge hidden"><span class="shield-ico">🛡️</span><span id="shieldBadgeTxt" class="shield-txt">보호막</span></div>
         <div id="shadowChips" class="shadow-chips hidden"></div>
         <div id="monarchFxChip" class="monarch-fx-chip hidden"><span id="monarchFxChipTxt">영체화!</span><span id="monarchFxChipTime" class="monarch-fx-time">5.0s</span></div>
-        <!-- [v53] A안 역할 분담형 — 2번 스킬 '공깎 -25%' · 3번 스킬 '약점 +35%' 실시간 배지 (만료 시 자동 숨김) -->
+        <!-- [v53→v54] A안 역할 분담형 — 2번 스킬 '공깎 -25%'(6초 만료) · 3번 스킬 '약점 +35%'(시간 제한 없음 · 다음 스킬 1회 소모 시 숨김) 실시간 배지 -->
         <div id="v53AtkDownChip" class="role-fx-chip atkdown hidden"><span id="v53AtkDownTxt">공깎 -25%</span><span id="v53AtkDownTime" class="role-fx-time">6.0s</span></div>
-        <div id="v53AmpChip" class="role-fx-chip amp hidden"><span id="v53AmpTxt">약점 +35%</span><span id="v53AmpTime" class="role-fx-time">6.0s</span></div>
+        <div id="v53AmpChip" class="role-fx-chip amp hidden"><span id="v53AmpTxt">약점 +35%</span></div>
       </div>
 
       <!-- [v53] 스킬 안내 ? 버튼 — 전투 중 탭하면 자동 일시정지 후 1~7번 스킬 효과·보스 스킬 게이지 설명 -->
@@ -2959,9 +2959,9 @@
           bossAtkDownMs: 6000, bossAtkDownMul: 0.75,
           rolePopKo: '보스 공깎 -25%', rolePopEn: 'BOSS ATK -25%',
           pts: [[62, 30], [84, 36], [64, 66], [84, 64]] },
-        // [v53] A안 역할 분담형 3번 — 6초간 약점 노출: 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
+        // [v53→v54] A안 역할 분담형 3번 — 약점 노출(시간 제한 없음 · 다음 스킬 1회까지 유지): 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
         { id: 'hero-sk-throw', name: '연속 단검 투척', cost: 65, count: 4, inputMs: 4000, dmg: 207, color: '#a855f7',
-          nextSkillAmpMs: 6000, nextSkillAmpMul: 1.35,
+          nextSkillAmp: true, nextSkillAmpMul: 1.35,
           rolePopKo: '약점 노출 +35%', rolePopEn: 'NEXT SKILL +35%',
           pts: [[84, 28], [62, 46], [86, 56], [64, 72]] },
         { id: 'hero-sk-exchange', name: '그림자 교환', cost: 75, count: 4, inputMs: 4100, dmg: 195, heal: 28, color: '#818cf8',
@@ -2992,9 +2992,9 @@
           bossAtkDownMs: 6000, bossAtkDownMul: 0.75,
           rolePopKo: '보스 공깎 -25%', rolePopEn: 'BOSS ATK -25%',
           pts: [[73, 27], [86, 49], [73, 72], [60, 49]] },
-        // [v53] A안 역할 분담형 3번 — 6초간 약점 노출: 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
+        // [v53→v54] A안 역할 분담형 3번 — 약점 노출(시간 제한 없음 · 다음 스킬 1회까지 유지): 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
         { id: 'chaein-sk-flurry', name: '연환 베기', cost: 65, count: 4, inputMs: 4000, dmg: 207, color: '#fde047',
-          nextSkillAmpMs: 6000, nextSkillAmpMul: 1.35,
+          nextSkillAmp: true, nextSkillAmpMul: 1.35,
           rolePopKo: '약점 노출 +35%', rolePopEn: 'NEXT SKILL +35%',
           pts: [[60, 70], [86, 58], [60, 42], [86, 28]] },
         { id: 'chaein-sk-waltz', name: '검의 춤 · 회피 일섬', cost: 75, count: 4, inputMs: 4100, dmg: 195, heal: 28, color: '#fb7185',
@@ -3030,9 +3030,9 @@
           bossAtkDownMs: 6000, bossAtkDownMul: 0.75,
           rolePopKo: '보스 공깎 -25%', rolePopEn: 'BOSS ATK -25%',
           pts: [[60, 26], [86, 40], [60, 56], [86, 72]] },
-        // [v53] A안 역할 분담형 3번 — 6초간 약점 노출: 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
+        // [v53→v54] A안 역할 분담형 3번 — 약점 노출(시간 제한 없음 · 다음 스킬 1회까지 유지): 다음 영웅 스킬 1회 피해 +35% (자기 자신은 1.0×)
         { id: 'baek-sk-feral', name: '맹습', cost: 52, count: 4, inputMs: 4000, dmg: 207, color: '#fdba74',
-          nextSkillAmpMs: 6000, nextSkillAmpMul: 1.35,
+          nextSkillAmp: true, nextSkillAmpMul: 1.35,
           rolePopKo: '약점 노출 +35%', rolePopEn: 'NEXT SKILL +35%',
           pts: [[86, 68], [60, 70], [60, 44], [86, 24]] },
         { id: 'baek-sk-rend', name: '숨통 끊기', cost: 48, count: 4, inputMs: 4100, dmg: 195, heal: 28, color: '#fbbf24',
@@ -5062,7 +5062,7 @@
         }
         if (groggy) tickGroggy();   // [v41] 그로기 3.0s 카운트다운(일시정지 중에는 tickGroggy 내부에서 멈춤)
         v43TickMonarchFx();   // [v43] 영체화·낙인 5초 만료 + 남은 시간 표시
-        v53TickRoleBuffs();   // [v53] 2번 공깎 · 3번 약점 노출 배지 — 초 문자열이 바뀔 때만 DOM 쓰기 (일시정지 중 멈춤)
+        v53TickRoleBuffs();   // [v53→v54] 2번 공깎 6초 타이머 배지 — 초 문자열이 바뀔 때만 DOM 쓰기 (일시정지 중 멈춤 · 3번 약점 배지는 플래그라 틱 없음)
         if (!paused && activeSeq && phase === 'SEQ_INPUT') {
           const elapsed = performance.now() - activeSeq.inputStart;
           // [성능 최적화] 매 프레임(60fps) 같은 문자열 textContent 재대입 → 실제로 바뀔 때만 DOM 쓰기
@@ -5463,7 +5463,7 @@
               // [v53] A안 역할 분담형 — 3번 '약점 노출'은 이번 스킬 피해에 먼저 반영하고 즉시 소모 (3번 스킬 자신은 1.0×)
               const v53AmpUsed = v53NextSkillAmpActive();
               const sdm = rpgSkillDamage(skill.dmg, v53AmpUsed ? V53_ROLE_NEXT_AMP_MUL : 1);   // [v42] 근력·바란·라칸 치명타 · [v53] 약점 노출 곱연산
-              if (v53AmpUsed) v53NextSkillAmpUntil = 0;   // [v53] 다음 스킬 1회 피해 +35% → 피해 계산 직후 자동 소모
+              if (v53AmpUsed) v53NextSkillAmp = false;   // [v53→v54] 다음 스킬 1회 피해 +35% → 피해 계산 직후 자동 소모 (시간 제한 없음)
               bossHp -= sdm.dmg;
               rpgBossHitThisStage = true;
               if (skill.heal) { heroHp = Math.min(heroMaxHp, heroHp + skill.heal); }
@@ -5471,8 +5471,8 @@
               if (skill.refundSp) { heroSp = Math.min(getHeroMaxSp(currentHero), heroSp + skill.refundSp); }   // [v53] 1번 스킬: 적중 후 기력 +12 환급 (최대 기력 상한)
               if (skill.drainBossCharge) { bossCharge = Math.max(0, bossCharge - skill.drainBossCharge); }   // [v53] 1번 -15 · 5번 -40 보스 스킬 게이지 감소 (0 하한)
               if (skill.bossAtkDownMs) { v53BossAtkDownUntil = performance.now() + skill.bossAtkDownMs; }   // [v53] 2번 스킬: 6초간 보스 공격력 -25%
-              if (skill.nextSkillAmpMs) { v53NextSkillAmpUntil = performance.now() + skill.nextSkillAmpMs; }   // [v53] 3번 스킬: 6초간 다음 스킬 1회 +35% (자기 피해 계산 뒤 부여)
-              if (v53AmpUsed || skill.bossAtkDownMs || skill.nextSkillAmpMs) v53RenderRoleChips();   // [v53] 배지 즉시 표시 · 소모 즉시 숨김
+              if (skill.nextSkillAmp) { v53NextSkillAmp = true; }   // [v53→v54] 3번 스킬: 다음 스킬 1회 +35% — 시간 제한 없이 다음 스킬 피해 계산까지 유지 (자기 피해 계산 뒤 부여 · 재시전 시 방금 소모한 뒤 다시 켜짐)
+              if (v53AmpUsed || skill.bossAtkDownMs || skill.nextSkillAmp) v53RenderRoleChips();   // [v53] 배지 즉시 표시 · 소모 즉시 숨김
               if (skill.isMonarchUlt) v43ActivateMonarchFx(skill);   // [v43] 영체화(각성 버프) · 낙인(디버프) 5초 — 필살기 자체 피해 계산 뒤 발동
               v53RolePopup(skill);   // [v53] 역할 효과 짧은 팝업 (기력+12 · 충전-15% / 보스 공깎 -25% / 약점 노출 +35% / 기력-45 · 캔슬-40%)
               combo += skill.count; bestCombo = Math.max(bestCombo, combo);
@@ -6000,8 +6000,7 @@
           if (activeQuick && activeQuick.perfectAt !== null && activeQuick.perfectAt !== undefined) activeQuick.perfectAt += delta;   // [v41] PERFECT 존 타이밍도 함께 이동
           if (activeSeq && activeSeq.inputStart) activeSeq.inputStart += delta;
           if (groggy) groggy.start += delta;   // [v41] 그로기 남은 시간도 멈췄다 이어짐
-          if (v53BossAtkDownUntil) v53BossAtkDownUntil += delta;   // [v53] 2번 '공깎' 남은 시간도 일시정지 동안 멈춤
-          if (v53NextSkillAmpUntil) v53NextSkillAmpUntil += delta;   // [v53] 3번 '약점 노출' 남은 시간도 일시정지 동안 멈춤
+          if (v53BossAtkDownUntil) v53BossAtkDownUntil += delta;   // [v53] 2번 '공깎' 남은 시간도 일시정지 동안 멈춤 (3번 '약점 노출'은 v54부터 시간 제한 없는 플래그라 보정할 시간 없음)
           pauseOverlay.classList.add('hidden');
           pauseBtn.textContent = '⏸️';
           resumeTimers();
@@ -6311,17 +6310,18 @@
       // [v53] A안 역할 분담형 스킬 리워크 — 성진우·차해인·백윤호 3영웅 공통 1·2·3·5번 고유 실전 효과
       //   · 1번(index 0): 적중 후 기력 +12 환급(최대 기력 상한) · 보스 스킬 게이지 -15 (0 하한)
       //   · 2번(index 1): 6초간 보스 공격력 -25% (보스→영웅 모든 피해 경로 ×0.75)
-      //   · 3번(index 2): 6초간 '약점 노출' — 다음 영웅 스킬 1회 피해 +35%(곱연산) 후 자동 소모 · 자기 자신은 1.0×
+      //   · 3번(index 2): '약점 노출'(v54 — 시간 제한 없음) — 다음 영웅 스킬 1회 피해 +35%(곱연산) 후 자동 소모 · 자기 자신은 1.0×
+      //     일시정지·보스 피격·다른 턴 경과로 사라지지 않음 · v53ClearRoleBuffs()(스테이지 시작·홈·메뉴·승리·패배)에서만 초기화
       //   · 5번(index 4): 기존 보스 기력 -45 유지 + 보스 스킬 게이지 -40 (필살기 캔슬)
-      //   · 마감 시각(until)은 performance.now() 기준 — 일시정지 재개 시 delta 만큼 함께 밀어 남은 시간 정지
-      //   · 전투 루프 추가 비용: 숫자 2개 시간 비교 + 초 문자열이 바뀔 때만 DOM 쓰기
+      //   · 2번 마감 시각(until)은 performance.now() 기준 — 일시정지 재개 시 delta 만큼 함께 밀어 남은 시간 정지 (3번 약점 노출은 불리언 플래그라 시간 보정 없음)
+      //   · 전투 루프 추가 비용: 2번 타이머 1개 시간 비교 + 초 문자열이 바뀔 때만 DOM 쓰기 (3번 약점 노출은 불리언 플래그 1개 · 틱 비용 0)
       // ============================================================
       const V53_ROLE_ATK_DOWN_MS = 6000, V53_ROLE_ATK_DOWN_MUL = 0.75;
-      const V53_ROLE_NEXT_AMP_MS = 6000, V53_ROLE_NEXT_AMP_MUL = 1.35;
+      const V53_ROLE_NEXT_AMP_MUL = 1.35;
       let v53BossAtkDownUntil = 0;   // [v53] 2번 스킬 — 보스 공격력 -25% 마감 시각 (0 = 비활성)
-      let v53NextSkillAmpUntil = 0;  // [v53] 3번 스킬 — 다음 스킬 +35% 마감 시각 (0 = 비활성)
+      let v53NextSkillAmp = false;   // [v53→v54] 3번 스킬 — 다음 스킬 +35% 불리언 플래그 (시간 제한 없음 · 다음 스킬 피해 계산 시 즉시 소모)
       function v53BossAtkDownActive() { return v53BossAtkDownUntil > 0 && performance.now() < v53BossAtkDownUntil; }
-      function v53NextSkillAmpActive() { return v53NextSkillAmpUntil > 0 && performance.now() < v53NextSkillAmpUntil; }
+      function v53NextSkillAmpActive() { return v53NextSkillAmp === true; }
       // [v53] 보스→영웅 피해 공통 경로: rpgTakeDamage(카사카·석상·보호막) 뒤 2번 스킬 공깎 ×0.75 (최소 1)
       function v53BossDamageToHero(base) {
         const d = rpgTakeDamage(base);
@@ -6330,20 +6330,21 @@
       }
       function v53RolePopup(skill) {
         if (!skill || !skill.rolePopKo) return;
-        const col = skill.refundSp ? '#22d3ee' : (skill.bossAtkDownMs ? '#38bdf8' : (skill.nextSkillAmpMs ? '#c084fc' : '#f472b6'));
+        const col = skill.refundSp ? '#22d3ee' : (skill.bossAtkDownMs ? '#38bdf8' : (skill.nextSkillAmp ? '#c084fc' : '#f472b6'));
         sfx(tl(skill.rolePopKo, skill.rolePopEn), col, 68, 50, 'role-pop');
       }
       // [v53] 스테이지 전환 · 홈 복귀 · 승리/패배 시 역할 버프/디버프 초기화
       function v53ClearRoleBuffs() {
         v53BossAtkDownUntil = 0;
-        v53NextSkillAmpUntil = 0;
+        v53NextSkillAmp = false;
         v53RenderRoleChips();
       }
-      // [v53] 전투 구석 배지 — 활성 중 표시 · 만료 시 자동 숨김 · 상태가 바뀔 때만 classList.toggle
+      // [v53→v54] 전투 구석 배지 — 활성 중 표시 · 소모/만료 시 자동 숨김 · 상태가 바뀔 때만 classList.toggle
+      //   · 3번 '약점 +35%' 는 시간 제한 없는 불리언 플래그 — 남은 초 표시·시간 쓰기 0 (소모 시에만 숨김)
       function v53RenderRoleChips() {
         const now = performance.now();
         const atkOn = v53BossAtkDownUntil > 0 && now < v53BossAtkDownUntil;
-        const ampOn = v53NextSkillAmpUntil > 0 && now < v53NextSkillAmpUntil;
+        const ampOn = v53NextSkillAmp === true;
         const aChip = document.getElementById('v53AtkDownChip');
         if (aChip) {
           if (aChip.classList.contains('hidden') === atkOn) aChip.classList.toggle('hidden', !atkOn);
@@ -6363,35 +6364,19 @@
             const nTxt = t('약점 +35%');
             const tx = document.getElementById('v53AmpTxt');
             if (tx && tx.textContent !== nTxt) tx.textContent = nTxt;
-            const tm = document.getElementById('v53AmpTime');
-            const sec = (Math.ceil((v53NextSkillAmpUntil - now) / 100) / 10).toFixed(1) + 's';
-            if (tm && tm.textContent !== sec) tm.textContent = sec;
           }
         }
       }
-      // [v53] 프레임 틱 — 일시정지 중 멈춤 · 초(0.1s) 문자열이 바뀔 때만 시간 텍스트 갱신 · 만료 시 1회 숨김
+      // [v53→v54] 프레임 틱 — 2번 '공깎' 6초 타이머만 갱신 (일시정지 중 멈춤 · 초(0.1s) 문자열이 바뀔 때만 DOM 쓰기 · 만료 시 1회 숨김)
+      //   · 3번 '약점 +35%' 는 시간 제한 없는 플래그라 틱 대상 제외 (남은 초 없음 · 소모 시 render 에서 즉시 숨김 · 프레임당 v53 접근 0)
       function v53TickRoleBuffs() {
         if (paused) return;
-        if (!v53BossAtkDownUntil && !v53NextSkillAmpUntil) return;
+        if (!v53BossAtkDownUntil) return;
         const now = performance.now();
-        let needRender = false;
-        if (v53BossAtkDownUntil) {
-          if (now >= v53BossAtkDownUntil) { v53BossAtkDownUntil = 0; needRender = true; }
-          else {
-            const tm = document.getElementById('v53AtkDownTime');
-            const sec = (Math.ceil((v53BossAtkDownUntil - now) / 100) / 10).toFixed(1) + 's';
-            if (tm && tm.textContent !== sec) tm.textContent = sec;
-          }
-        }
-        if (v53NextSkillAmpUntil) {
-          if (now >= v53NextSkillAmpUntil) { v53NextSkillAmpUntil = 0; needRender = true; }
-          else {
-            const tm = document.getElementById('v53AmpTime');
-            const sec = (Math.ceil((v53NextSkillAmpUntil - now) / 100) / 10).toFixed(1) + 's';
-            if (tm && tm.textContent !== sec) tm.textContent = sec;
-          }
-        }
-        if (needRender) v53RenderRoleChips();
+        if (now >= v53BossAtkDownUntil) { v53BossAtkDownUntil = 0; v53RenderRoleChips(); return; }
+        const tm = document.getElementById('v53AtkDownTime');
+        const sec = (Math.ceil((v53BossAtkDownUntil - now) / 100) / 10).toFixed(1) + 's';
+        if (tm && tm.textContent !== sec) tm.textContent = sec;
       }
       // ============================================================
       // [v53] 스킬 안내 ? 버튼(#skillInfoBtn) + 모달(#skillInfoModal) — 플레이어가 1~7번 스킬 효과와
@@ -6403,7 +6388,7 @@
       const V53_SKILL_DESC_KO = [
         '기력 +12 환급 & 보스 스킬 게이지 -15% (보스 필살기 늦추기)',
         '6초간 보스 공격력 -25% (보스의 모든 공격 피해 감소)',
-        '6초간 다음 스킬 1회 피해 +35% (6·7번 전에 쓰면 폭딜!)',
+        '다음 스킬 1회 피해 +35% (시간 제한 없음 · 6·7번 전에 쓰면 폭딜!)',
         '체력 +28 회복',
         '보스 기력 -45 (그로기 유도) + 보스 스킬 게이지 -40% (필살기 캔슬)',
         '가장 강한 기본 스킬 (한 방 폭딜)'
@@ -6411,7 +6396,7 @@
       const V53_SKILL_DESC_EN = [
         'Energy +12 refund & Boss Skill Gauge -15% (delays the boss ultimate)',
         '6s: Boss ATK -25% (reduces all boss attack damage)',
-        '6s: next skill deals +35% damage once (use before #6/#7 for burst!)',
+        'Next skill deals +35% DMG (no time limit — great before 6/7!)',
         'Heals +28 HP',
         'Boss energy -45 (induces Groggy) + Boss Skill Gauge -40% (cancels the ultimate)',
         'Strongest basic skill (single-hit burst)'
