@@ -6734,7 +6734,7 @@
       function rpgSetAria(id, txt) { const el = document.getElementById(id); if (el) { try { if (el.setAttribute) el.setAttribute('aria-label', txt); } catch (_) {} } }
 
       // ---------- EXP 곡선 · 랭크 ----------
-      function rpgReqExp(lv) { return Math.round(120 * Math.pow(Math.max(1, lv), 1.55)); }   // Lv.1→2 120 · 2→3 351 · 5→6 1455 · 10→11 4258
+      function rpgReqExp(lv) { return Math.round(52 * Math.pow(Math.max(1, lv), 1.55)); }   // [v60] 중간 페이스 (헬 15바퀴 Lv.30) · Lv.1→2 52 · 2→3 152 · 5→6 630 · 10→11 1845
       function rpgRankForLevel(lv) {
         for (let i = RPG_RANKS.length - 1; i >= 0; i--) { if (lv >= RPG_RANKS[i].min) return RPG_RANKS[i]; }
         return RPG_RANKS[0];
