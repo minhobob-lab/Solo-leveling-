@@ -1187,7 +1187,7 @@
     /* 3) 스탯 · 그림자 모달 */
     #rpgModal { z-index: 55; background: rgba(2, 6, 14, 0.82); padding: 10px; }
     .rpg-modal-box {
-      width: min(96%, 404px); max-height: 94%; min-height: 0; display: flex; flex-direction: column; gap: 6px;
+      width: min(96%, 404px); max-height: min(94%, 85dvh); min-height: 0; display: flex; flex-direction: column; gap: 6px;   /* [v62] dvh 상한 명시 — 작은 화면에서도 모달이 화면을 넘지 않고 내부 .rpg-pane 이 스크롤됨 */
       padding: 10px 10px 9px; border-radius: 16px; text-align: left;
       border: 1.5px solid rgba(168, 85, 247, 0.65);
       background: linear-gradient(180deg, rgba(17, 24, 48, 0.98), rgba(5, 8, 20, 0.98));
@@ -1221,7 +1221,13 @@
     .rpg-pane {
       display: flex; flex-direction: column; gap: 5px; min-height: 0; flex: 1 1 auto;
       overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+      /* [v62] 스탯·그림자 목록 스크롤 — 얇은 보라 스크롤바로 "아래에 더 있음"을 한눈에 (터치 스와이프 스크롤은 bindTap scrollSafe + click 으로 복구) */
+      scrollbar-width: thin; scrollbar-color: rgba(192, 132, 252, 0.85) rgba(15, 23, 42, 0.55); padding-right: 2px;
     }
+    .rpg-pane::-webkit-scrollbar, .ski-list::-webkit-scrollbar { width: 6px; }
+    .rpg-pane::-webkit-scrollbar-track, .ski-list::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.55); border-radius: 999px; }
+    .rpg-pane::-webkit-scrollbar-thumb, .ski-list::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #c084fc, #7c3aed); border-radius: 999px; }
+    #stagePanel.modal-scroll-open { touch-action: pan-y; }   /* [v62] 성장·스킬안내·단축키 모달이 열린 동안만 전투화면 터치 잠금(touch-action:none)을 해제 — 모달 목록 터치 스크롤 보장 · 평시 전투는 none 유지 */
     .rpg-points-row {
       display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
       padding: 4px 6px; border-radius: 9px;
@@ -1398,7 +1404,7 @@
       .rpg-seg { padding: 2px 6px; font-size: 9.5px; border-radius: 8px; }
       .rpg-rank { font-size: 10px; }
       .rpg-lv { font-size: 9.5px; }
-      .rpg-modal-box { width: min(74%, 430px); max-height: 96%; padding: 6px 8px; gap: 4px; border-radius: 12px; }
+      .rpg-modal-box { width: min(74%, 430px); max-height: min(96%, 92dvh); padding: 6px 8px; gap: 4px; border-radius: 12px; }   /* [v62] 가로에서도 화면 밖으로 넘치지 않게 */
       .rpg-modal-title { font-size: 15px; }
       .rpg-close { width: 26px; height: 26px; }
       .rpg-tab { padding: 4px 3px; font-size: 10.5px; }
@@ -1440,34 +1446,39 @@
     /* 60fps: 키프레임/트랜지션은 transform·opacity 위주 (무거운 캔버스 필터·그림자 효과 추가 0) */
     /* 1) 최대 기력 150 표시(세 자리 숫자) 줄바꿈 방지 */
     #heroSpText { white-space: nowrap; }
-    /* 2) 7번째 전용 필살기 버튼 — [v61] 세로: 스킬창 맨 아래(6개 버튼 뒤 마지막 줄) 1줄 풀폭 · 대형 / 가로: 하단 1줄 풀폭 · 확대.
-          Lv.30 미만은 .hidden(display:none !important) → 기존 6개 버튼 레이아웃 100% 그대로! */
+    /* 2) 7번째 전용 필살기 버튼 — [v62] A안: #stagePanel 안쪽 플로팅 오버레이(전투화면 100% 복구 · 우측 하단 엄지 자리 · 2줄 컴팩트).
+          표시 조건(updateHud·v43SyncMonarchUltUI·v62SyncMonarchUltFloat): Lv.30+ 해금 && 기력 130+ && !영상 && !그로기 && !일시정지 && 평시 턴(QUICK_ATK/QUICK_DEF/WAIT).
+          그 외에는 .hidden(display:none !important) → 전투 시야를 1픽셀도 가리지 않는다. */
     #skBtn6, .skill-btn.monarch-ult {
-      grid-column: 1 / -1;
-      order: 10;                        /* [v61] 세로 모드 스킬창 맨 아래(마지막 줄) 고정 */
-      min-height: 60px;                 /* [v61] 엄지로 누르기 쉽게 두툼하게 대형화 */
-      display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; row-gap: 4px;
-      padding: 14px 14px; border-radius: 13px;
-      border: 2.5px solid rgba(250, 204, 21, 0.92);
-      background: linear-gradient(90deg, rgba(59, 7, 100, 0.96) 0%, rgba(88, 28, 135, 0.96) 38%, rgba(66, 32, 6, 0.96) 100%);
+      position: absolute; right: 10px; bottom: 32px; z-index: 22;   /* [v62] 전투 캔버스 위 · QTE(30)·그로기(32)·컷인(33)·오버레이(40) 아래 */
+      width: auto; height: auto;
+      min-width: 118px; min-height: 54px;
+      display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 5px; row-gap: 1px;
+      padding: 8px 12px; border-radius: 16px; text-align: center;
+      border: 2.5px solid rgba(250, 204, 21, 0.95);
+      background: linear-gradient(180deg, rgba(59, 7, 100, 0.96) 0%, rgba(88, 28, 135, 0.96) 55%, rgba(120, 53, 15, 0.96) 100%);
       color: #fef9c3;
       box-shadow: 0 0 14px rgba(250, 204, 21, 0.42), inset 0 0 12px rgba(168, 85, 247, 0.42);
     }
+    #skBtn6.hidden, .skill-btn.monarch-ult.hidden { display: none !important; }   /* [v62] 가로(≤540px) 포함 모든 화면에서 잠금·기력 부족·그로기·영상·일시정지 중 확실히 숨김 */
     .skill-btn.monarch-ult .sk-ult-tag {
-      flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
+      grid-column: 1 / -1; justify-self: center;
+      flex: 0 0 auto; padding: 1px 7px; border-radius: 999px;
       background: linear-gradient(180deg, #fde047, #f59e0b); color: #1c1917;
-      font-size: 10px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.3; white-space: nowrap;
+      font-size: 9px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.3; white-space: nowrap;
     }
     .skill-btn.monarch-ult .sk-name {
-      flex: 0 0 auto; font-size: 16px; font-weight: 900; color: #fef9c3;
+      grid-column: 1; justify-self: end;
+      flex: 0 0 auto; font-size: 15px; font-weight: 900; color: #fef9c3;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 8px rgba(250, 204, 21, 0.75); line-height: 1.15; white-space: nowrap;
     }
-    .skill-btn.monarch-ult .skill-cost { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: #fcd34d; }
-    .skill-btn.monarch-ult .sk-role { font-size: 10px; padding: 0 7px; }
+    .skill-btn.monarch-ult .skill-cost { grid-column: 2; justify-self: start; flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: #fcd34d; white-space: nowrap; }
+    /* [v62] 2줄 컴팩트 — 역할 꼬리표는 1~6번 버튼·스킬 안내에 그대로 두고 플로팅 버튼에서는 숨김 */
+    .skill-btn.monarch-ult .sk-role { display: none; }
     .skill-btn.monarch-ult.ready {
-      position: relative; overflow: hidden;
+      overflow: hidden;
       border-color: #fde047; color: #ffffff;
-      background: linear-gradient(90deg, #4c1d95 0%, #7c3aed 30%, #b45309 70%, #d97706 100%);
+      background: linear-gradient(180deg, #4c1d95 0%, #7c3aed 38%, #b45309 100%);
       text-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
       box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), 0 0 26px rgba(168, 85, 247, 0.6), inset 0 0 12px rgba(253, 224, 71, 0.45);
     }
@@ -1481,19 +1492,21 @@
     }
     .skill-btn.monarch-ult.ready > * { position: relative; z-index: 1; }
     @keyframes v43UltGlow { 0% { opacity: 0.3; } 100% { opacity: 0.9; } }
-    html[lang="en"] .skill-btn.monarch-ult .sk-ult-tag { font-size: 9px; letter-spacing: 0; }
-    html[lang="en"] .skill-btn.monarch-ult .sk-name { font-size: 14px; letter-spacing: -0.01em; }
+    html[lang="en"] .skill-btn.monarch-ult .sk-ult-tag { font-size: 8.5px; letter-spacing: 0; }
+    html[lang="en"] .skill-btn.monarch-ult .sk-name { font-size: 13px; letter-spacing: -0.01em; }
     @media (orientation: landscape) and (max-height: 540px) {
-      #skBtn6 {
-        grid-column: 1 / 4 !important; grid-row: 5; width: 100%; height: 44px; min-height: 0;
-        padding: 5px 10px !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 8px !important; border-radius: 10px !important;
-        border-width: 2px !important;
+      #skBtn6, .skill-btn.monarch-ult {
+        right: 10px !important; bottom: 24px !important;
+        width: auto !important; height: auto !important;
+        min-width: 110px !important; min-height: 46px !important;
+        display: grid !important; grid-template-columns: auto auto !important;
+        column-gap: 4px !important; row-gap: 0 !important;
+        padding: 6px 10px !important; border-radius: 14px !important; border-width: 2px !important;
       }
-      #skBtn6 .sk-name { font-size: 14.5px !important; }
-      #skBtn6 .sk-ult-tag { font-size: 9px !important; padding: 1px 6px !important; }
-      #skBtn6 .skill-cost { font-size: 11.5px !important; }
-      #skBtn6 .sk-role { font-size: 9px !important; padding: 0 5px !important; }
-      html[lang="en"] #skBtn6 .sk-name { font-size: 13px !important; }
+      #skBtn6 .sk-name { font-size: 14px !important; }
+      #skBtn6 .sk-ult-tag { font-size: 8px !important; padding: 1px 6px !important; }
+      #skBtn6 .skill-cost { font-size: 10px !important; }
+      html[lang="en"] #skBtn6 .sk-name { font-size: 12.5px !important; }
     }
     /* 3) 전투 구석 버프/디버프 칩 — 영체화!(각성) / 낙인!(보스) */
     .monarch-fx-chip {
@@ -1560,7 +1573,7 @@
       }
       .skill-btn.ready > .kb-key { border-color: #f0abfc; color: #ffffff; background: rgba(59, 7, 100, 0.92); }
       .skill-btn > .kb-key.kb-press { background: rgba(34, 211, 238, 0.45); color: #ffffff; box-shadow: 0 0 9px rgba(103, 232, 249, 0.95); }
-      #skBtn6 > .kb-key { border-color: #fde047; color: #fef08a; background: rgba(66, 32, 6, 0.9); }
+      #skBtn6 > .kb-key { position: absolute; top: 2px; right: 2px; z-index: 3; border-color: #fde047; color: #fef08a; background: rgba(66, 32, 6, 0.9); }   /* [v62] grid 컨테이너에서도 [R] 키캡을 우상단 절대 위치로 (.monarch-ult.ready > * relative 보다 높은 특이성) */
       #skBtn6 > .kb-key.kb-press { background: rgba(250, 204, 21, 0.55); color: #ffffff; box-shadow: 0 0 9px rgba(253, 224, 71, 0.95); }
 
       /* --- 2) 일반 방어/회피 [A/S] · 공격 [D] 퀵 버튼 --- */
@@ -1765,6 +1778,10 @@
         <div id="groggyTimer">3.0s</div>
         <div id="groggyKeyHint" class="kb-groggy-hint" aria-hidden="true"><span class="kb-key kb-key-space" data-kb="SPACE">Space</span><span id="groggyKeyHintTxt">연타</span></div>
       </div>
+
+      <!-- [v62] 그림자 군주(Lv.30+) 전용 7번째 필살기 — #stagePanel 안쪽 플로팅 버튼(A안: 전투화면 100% 복구 · z-index 22: QTE 30·그로기 32·컷인 33·오버레이 40 아래).
+           표시 조건: Lv.30+ 해금 && 기력 130+ && !영상 && !그로기 && !일시정지 && phase QUICK_ATK/QUICK_DEF/WAIT → 그때만 표시, 그 외 .hidden(display:none !important) -->
+      <button type="button" class="skill-btn monarch-ult hidden" id="skBtn6" data-sk="6"><span class="sk-ult-tag">그림자 군주 필살기</span><span class="sk-name">영체화 (6)</span><span class="skill-cost">⚡130</span></button>
 
       <!-- START OVERLAY -->
       <div id="startOverlay" class="overlay">
@@ -2052,8 +2069,6 @@
       <button type="button" class="skill-btn" id="skBtn3" data-sk="3"><span class="sk-name">그림자 교환 (4·회복)</span><span class="skill-cost">기력 75</span></button>
       <button type="button" class="skill-btn" id="skBtn4" data-sk="4"><span class="sk-name">용의 공포 (5)</span><span class="skill-cost">기력 90</span></button>
       <button type="button" class="skill-btn" id="skBtn5" data-sk="5"><span class="sk-name">일어나라! (5)</span><span class="skill-cost">기력 100</span></button>
-      <!-- [v61] 그림자 군주(Lv.30+) 전용 7번째 필살기 — 6개 버튼 뒤(스킬창 맨 아래) 마지막 줄 배치 · Lv.30 미만은 .hidden(기존 6개 버튼 레이아웃 100% 그대로) -->
-      <button type="button" class="skill-btn monarch-ult hidden" id="skBtn6" data-sk="6"><span class="sk-ult-tag">그림자 군주 필살기</span><span class="sk-name">영체화 (6)</span><span class="skill-cost">기력 130</span></button>
     </div>
 
     <!-- FOOTER -->
@@ -2918,7 +2933,7 @@
           const nm = lang === 'en' ? h.btnEn[i] : h.btnKo[i];
           if (sk.isMonarchUlt) {
             // [v43] 그림자 군주 전용 7번째 필살기 — 황금·보라 전용 버튼 (설명은 title·aria-label)
-            btn.innerHTML = `<span class="sk-ult-tag">${t('그림자 군주 필살기')}</span><span class="sk-name">${nm}</span><span class="skill-cost">${t('기력 {n}', { n: sk.cost })}</span><span class="sk-role sk-role-${i}">${v53RoleTagOf(h.id, i)}</span>`;   // [v53] 7번 역할 꼬리표(각성/낙인/야성)
+            btn.innerHTML = `<span class="sk-ult-tag">${t('그림자 군주 필살기')}</span><span class="sk-name">${nm}</span><span class="skill-cost">⚡${sk.cost}</span><span class="sk-role sk-role-${i}">${v53RoleTagOf(h.id, i)}</span>`;   // [v53] 7번 역할 꼬리표(각성/낙인/야성) · [v62] 컴팩트 플로팅 버튼용 ⚡130
             const desc = lang === 'en' ? (sk.descEn || nm) : (sk.descKo || nm);
             try { if (btn.setAttribute) { btn.setAttribute('title', desc); btn.setAttribute('aria-label', desc); } } catch (_) {}
           } else {
@@ -3872,7 +3887,7 @@
       window.addEventListener('resize', resize);
       if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 
-      function bindTap(el, fn) {
+      function bindTap(el, fn, scrollSafe) {
         let last = 0;
         const go = (e) => {
           const now = Date.now();
@@ -3880,6 +3895,10 @@
           last = now;
           fn(e);
         };
+        if (scrollSafe) {   // [v62] 스크롤 목록·모달 바깥 탭용 — pointerdown/touchstart preventDefault 없이 click 만 (손가락 스와이프 = 목록 스크롤 · 짧은 탭만 동작)
+          el.addEventListener('click', (e) => { go(e); });
+          return;
+        }
         el.addEventListener('pointerdown', (e) => { e.preventDefault(); go(e); });
         el.addEventListener('touchstart', (e) => { e.preventDefault(); go(e); }, { passive: false });
         el.addEventListener('click', (e) => { go(e); });
@@ -4669,6 +4688,7 @@
       // 재생 중인 액션 영상을 즉시 닫고 캔버스를 원래대로 되돌린다 (홈/스테이지 전환/새 스킬 시작 등)
       function stopActionVideo() {
         actionVideoPlaying = false;
+        v62SyncMonarchUltFloat();   // [v62] 영상 중지 즉시 플로팅 필살기 표시 반영
         if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
         actionVideoOnDone = null;
         actionVideoToken++;
@@ -4697,6 +4717,7 @@
           if (actionVideoToken !== token) return;
           if (actionVideoTimeout !== null) { clearTimeout(actionVideoTimeout); actionVideoTimeout = null; }
           actionVideoPlaying = false;
+          v62SyncMonarchUltFloat();   // [v62] 영상 종료 즉시 플로팅 필살기 표시 반영
           actionVideo.style.opacity = '0';
           canvas.classList.remove('action-video-dim');
           try { actionVideo.pause(); } catch (_) {}
@@ -4716,6 +4737,7 @@
         canvas.classList.add('action-video-dim');
         openCutinBanner(isHeroCut);                  // [웹툰 컷인] 중앙 가로 띠 열림 scaleY(0.08)→1 140ms
         actionVideoPlaying = true;
+        v62SyncMonarchUltFloat();   // [v62] 영상 재생 시작 즉시 플로팅 필살기 숨김
         applyVideoAlign(key);                        // [v32] 전투 화면 캐릭터 크기·시작 위치에 영상 자동 매칭
         const maxMs = actionVideoMaxMs(key);   // [v43] 필살기(4초) 5.2초 · 그 외 3.2초
         actionVideoDeadline = performance.now() + maxMs;
@@ -5220,6 +5242,7 @@
           btn.classList.toggle('ready', ready);
           if (sk.isMonarchUlt) btn.classList.toggle('hidden', !unlocked);
         });
+        v62SyncMonarchUltFloat();   // [v62] A안 플로팅 필살기 — 기력 130+ && 평시 턴 && !일시정지 && !영상 && !그로기 일 때만 표시 (그 외 즉시 hidden)
 
         // [6] 스킬 발동 가능 시 지나가는 문구 1회 안내
         if (anyReady && !skillAnnounced && (phase === 'WAIT' || phase === 'QUICK_ATK' || phase === 'QUICK_DEF')) {
@@ -5386,6 +5409,7 @@
         phase = 'WAIT';
         if (bossSp <= 0) groggyQueued = true;          // [v41] 보스 기력 0 → 그로기 폭딜 타임 예약
         if (groggyQueued) tryStartGroggy();
+        v62SyncMonarchUltFloat();   // [v62] 그로기 예약/시작 즉시 플로팅 필살기 숨김
         schedule(nextTurn, isPerfect ? 620 + PARRY_EXTRA_TURN_MS : 620);   // [v41] PERFECT 는 140ms 슬로모션만큼 다음 턴 여유
       }
 
@@ -5611,6 +5635,7 @@
               if (checkEnd()) return;
               if (bossSp <= 0) groggyQueued = true;        // [v41] 기력 흡수 스킬로 보스 기력 0 → 그로기
               if (groggyQueued) tryStartGroggy();
+              v62SyncMonarchUltFloat();   // [v62] 그로기 예약/시작 즉시 플로팅 필살기 숨김
               schedule(nextTurn, 720);
             };
             const heroVideoDone = () => { if (bossImpactDone || phase === 'ENDED') return; applyBossImpact(); };
@@ -6172,6 +6197,7 @@
           }
           if (!globalMuted) { try { bgmEl.play().catch(() => {}); } catch (_) {} }
         }
+        v62SyncMonarchUltFloat();   // [v62] 일시정지/재개 즉시 반영 (일시정지 중 숨김)
       }
 
       // 초기화면 배경 영상(bg-intro.mp4): 전투 중에는 렌더링 레이어 자체를 꺼서 안드로이드 GPU 디코더 충돌/부담을 없앤다.
@@ -6204,6 +6230,7 @@
         cancelStageLoad(); cleanupStagePreloadVideos();   // [보스 로딩 오버레이] 로딩·프리로드 비디오 정리
         releaseVideoPreloadsKeep(stageHeroVideoKeys());   // [v50] 초기화면 복귀: 보스 영상 blob 즉시 해제 (현재 영웅만 상주)
         phase = 'IDLE';
+        v62SyncMonarchUltFloat();   // [v62] 홈 복귀 즉시 플로팅 필살기 숨김
         lastResult = null;
         clearGroggy();   // [v41] 홈 복귀 시 그로기 정리
         v53ClearRoleBuffs();   // [v53] 홈 복귀 시 역할 버프/디버프 초기화
@@ -6231,7 +6258,7 @@
       bindTap(document.getElementById('skillInfoBtn'), () => { skillInfoOpen(); });
       bindTap(document.getElementById('skillInfoClose'), () => { skillInfoClose(); });
       bindTap(document.getElementById('skillInfoOk'), () => { skillInfoClose(); });
-      bindTap(document.getElementById('skillInfoModal'), (e) => { if (!e || !e.target || e.target === document.getElementById('skillInfoModal')) skillInfoClose(); });
+      bindTap(document.getElementById('skillInfoModal'), (e) => { if (!e || !e.target || e.target === document.getElementById('skillInfoModal')) skillInfoClose(); }, true);   // [v62] .ski-list 터치 스크롤 보호
       bindTap(document.getElementById('rpgSkillInfoBtn'), () => { rpgCloseModal(); skillInfoOpen(); });
       bindTap(document.getElementById('startBtn'), () => { AudioFX.phoneTap(); startStage(0); });
       document.addEventListener('visibilitychange', () => {
@@ -6432,6 +6459,16 @@
       function v43SyncMonarchUltUI() {
         const btn = document.getElementById('skBtn6');
         if (btn) btn.classList.toggle('hidden', !monarchUltUnlocked(currentHero));
+        v62SyncMonarchUltFloat();   // [v62] Lv.30+ 이어도 기력·페이즈·일시정지·영상·그로기 조건까지 확인해 플로팅 표시
+      }
+      // [v62] A안 플로팅 필살기 버튼(#skBtn6) 표시 조건 — Lv.30+ 해금 && 기력 130+ && !일시정지 && !영상 && !그로기 && 평시 턴(QUICK_ATK/QUICK_DEF/WAIT)
+      function v62SyncMonarchUltFloat() {
+        const btn = document.getElementById('skBtn6');
+        if (!btn) return;
+        const sk = activeHeroSkills()[6];
+        const on = !!sk && !!sk.isMonarchUlt && monarchUltUnlocked(currentHero) && !paused && !actionVideoPlaying && !groggy && !groggyQueued
+          && heroSp >= sk.cost && (phase === 'QUICK_ATK' || phase === 'QUICK_DEF' || phase === 'WAIT');
+        btn.classList.toggle('hidden', !on);
       }
       // ---------- 영체화(각성 버프) · 낙인(디버프) 5초 ----------
       function v43MonarchFxActive() {
@@ -6593,11 +6630,13 @@
         }
         skillInfoApplyLang();
         m.classList.remove('hidden');
+        v62SyncModalTouch();   // [v62] 스킬 안내 모달 열림 → 목록 터치 스크롤 허용
         try { AudioFX.phoneTap(); } catch (_) {}
       }
       function skillInfoClose() {
         const m = document.getElementById('skillInfoModal');
         if (m) m.classList.add('hidden');
+        v62SyncModalTouch();   // [v62] 닫힘 반영
         if (skillInfoAutoResumed) {
           skillInfoAutoResumed = false;
           if (paused) setPaused(false);
@@ -7301,6 +7340,12 @@
       }
 
       // ---------- 스탯·그림자 모달 ----------
+      // [v62] 모달(성장·스킬안내·단축키)이 열린 동안만 #stagePanel 터치 잠금(touch-action:none)을 pan-y 로 해제 → 모달 안쪽 목록 터치 스크롤 보장
+      function v62SyncModalTouch() {
+        if (!stagePanel || !stagePanel.classList) return;
+        const open = ['rpgModal', 'skillInfoModal', 'pcKeysModal'].some((id) => { const el = document.getElementById(id); return el && el.classList && !el.classList.contains('hidden'); });
+        stagePanel.classList.toggle('modal-scroll-open', !!open);
+      }
       function rpgOpenModal(tab) {
         rpgLoad();
         rpgModalTab = (tab === 'shadows') ? 'shadows' : 'stats';
@@ -7312,6 +7357,7 @@
         const hb = document.getElementById('rpgHelp');
         if (hb) hb.classList.add('hidden');
         renderRpgModal();
+        v62SyncModalTouch();   // [v62] 모달 열림 → #stagePanel 터치 잠금 해제(pan-y)
         try { AudioFX.phoneTap(); } catch (_) {}
       }
       function rpgCloseModal() {
@@ -7321,6 +7367,7 @@
         if (hb) hb.classList.add('hidden');
         const m = document.getElementById('rpgModal');
         if (m) m.classList.add('hidden');
+        v62SyncModalTouch();   // [v62] 모달 닫힘 → #stagePanel 터치 잠금 복원
         rpgClearHint();
         renderRpgHome();
         if (rpgLastRpgResult) renderResultRpg();
@@ -7582,22 +7629,22 @@
         bindTap(document.getElementById('rpgModalClose'), () => { AudioFX.phoneTap(); rpgCloseModal(); });
         bindTap(document.getElementById('rpgTabStats'), () => { AudioFX.phoneTap(); rpgSetTab('stats'); });
         bindTap(document.getElementById('rpgTabShadows'), () => { AudioFX.phoneTap(); rpgSetTab('shadows'); });
-        bindTap(document.getElementById('rpgResetBtn'), () => { AudioFX.phoneTap(); rpgResetStats(); });
+        bindTap(document.getElementById('rpgResetBtn'), () => { AudioFX.phoneTap(); rpgResetStats(); }, true);   // [v62] 스크롤 목록 — 스와이프=스크롤 · 탭=click
         bindTap(document.getElementById('resultStatBtn'), () => rpgOpenModal('stats'));
         bindTap(document.getElementById('rpgHelpClose'), () => { AudioFX.phoneTap(); hideRpgHelp(); });
         bindTap(document.getElementById('rpgHelp'), (e) => {
           if (!e || !e.target || e.target === document.getElementById('rpgHelp')) hideRpgHelp();   // 바깥 탭으로 닫기
-        });
-        bindTap(document.getElementById('rpgModal'), (e) => {
+        }, true);   // [v62] scrollSafe
+        bindTap(document.getElementById('rpgModal'), (e) => {   // [v62] scrollSafe — 모달 안쪽 터치가 버블링돼도 preventDefault 로 목록 스크롤을 막지 않는다 (바깥=모달 자신일 때만 닫기)
           if (!e || !e.target || e.target === document.getElementById('rpgModal')) rpgCloseModal();   // 바깥 탭으로 닫기
-        });
-        RPG_STATS.forEach((def) => {
-          bindTap(document.getElementById('rpgPlus_' + def.id), () => rpgAllocate(def.id));
-          bindTap(document.getElementById('rpgQ_' + def.id), () => { AudioFX.phoneTap(); rpgOpenHelp(def.id); });
-          bindTap(document.getElementById('rpgName_' + def.id), () => { AudioFX.phoneTap(); rpgOpenHelp(def.id); });
+        }, true);
+        RPG_STATS.forEach((def) => {   // [v62] 스탯·그림자 목록 행은 scrollSafe(click) — 스와이프는 스크롤, 짧은 탭만 선택/적용
+          bindTap(document.getElementById('rpgPlus_' + def.id), () => rpgAllocate(def.id), true);
+          bindTap(document.getElementById('rpgQ_' + def.id), () => { AudioFX.phoneTap(); rpgOpenHelp(def.id); }, true);
+          bindTap(document.getElementById('rpgName_' + def.id), () => { AudioFX.phoneTap(); rpgOpenHelp(def.id); }, true);
         });
         RPG_SHADOWS.forEach((def) => {
-          bindTap(document.getElementById('rpgSh_' + def.id), () => { AudioFX.phoneTap(); rpgToggleShadow(def.id); });
+          bindTap(document.getElementById('rpgSh_' + def.id), () => { AudioFX.phoneTap(); rpgToggleShadow(def.id); }, true);
         });
       }
       rpgBindUI();
@@ -7925,6 +7972,7 @@
         pcKeysModalOpen = true;
         const m = document.getElementById('pcKeysModal');
         if (m) m.classList.remove('hidden');
+        v62SyncModalTouch();   // [v62] 단축키 모달 열림 → 터치 잠금 해제
         v44ApplyLang();
         try { AudioFX.phoneTap(); } catch (_) {}
       }
@@ -7932,6 +7980,7 @@
         pcKeysModalOpen = false;
         const m = document.getElementById('pcKeysModal');
         if (m) m.classList.add('hidden');
+        v62SyncModalTouch();   // [v62] 닫힘 반영
         try { AudioFX.phoneTap(); } catch (_) {}
       }
       function v44BindUI() {
@@ -7940,7 +7989,7 @@
         const c = document.getElementById('pcKeysClose');
         if (c) bindTap(c, function () { v44CloseKeysModal(); });
         const m = document.getElementById('pcKeysModal');
-        if (m) bindTap(m, function (e) { if (!e || !e.target || e.target === m) v44CloseKeysModal(); });
+        if (m) bindTap(m, function (e) { if (!e || !e.target || e.target === m) v44CloseKeysModal(); }, true);   // [v62] scrollSafe
         window.addEventListener('keydown', v44OnKeyDown);
         v44AddSkillKeyBadges();
       }
